@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { loggedIn } from './auth.ts';
 
 const router = useRouter();
 
 const menuOpen = ref(false);
-const signedIn = ref(true); // replace later
 
-const navItems = ['Popular', 'Recent Sales'];
-const profileItems = computed(() => signedIn.value ? [
+const navItems = [
+  { label: 'All', to: '/browse' },
+  { label: 'Popular' },
+  { label: 'Recent Sales' }
+];
+const profileItems = computed(() => loggedIn.value ? [
   { label: 'Profile Settings', to: '/settings' },
   { label: 'Preferences', to: '/preferences' },
   { label: 'Saved', to: '/saved' },
@@ -26,9 +30,9 @@ const profileItems = computed(() => signedIn.value ? [
     </RouterLink>
 
     <div class="header-nav" :class="{ 'menu-open': menuOpen }">
-      <div class="shard-track" :style="{ '--slots': navItems.length }">
-        <button v-for="(label, i) in navItems" :key="label" class="shard nav-shard" :style="{ '--i': navItems.length - 1 - i }">
-          {{ label }}
+      <div class="shard-track">
+        <button v-for="(item, i) in navItems" :key="item.label" class="shard nav-shard" :style="{ '--i': navItems.length - 1 - i }" @click="item.to && router.push(item.to)">
+          {{ item.label }}
         </button>
 
         <div class="profile-menu">
@@ -127,7 +131,6 @@ const profileItems = computed(() => signedIn.value ? [
 }
 
 .menu-shard {
-  flex: 0 1 calc(100% / var(--slots) + 1.5rem);
   pointer-events: auto;
   transform: translateX(calc((var(--i) + 1) * 100%));
   visibility: hidden;

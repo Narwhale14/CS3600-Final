@@ -4,6 +4,10 @@ $db = require __DIR__ . '/db.php';
 
 header('Content-Type: application/json');
 
+if(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/api/auth') {
+    require __DIR__ . '/auth.php';
+}
+
 // body_type is joined in by name since car only stores its id
 $select = '
     SELECT c.*, b.type_name AS body_type
