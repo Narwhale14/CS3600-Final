@@ -30,39 +30,41 @@ async function submit() {
 </script>
 
 <template>
-  <form class="form" novalidate @submit.prevent="submit">
-    <h1 class="title-text">Sign up</h1>
+  <div class="page">
+    <form class="form" novalidate @submit.prevent="submit">
+      <h1 class="title-text">Sign up</h1>
 
-    <div class="fields">
-      <div class="field">
-        <input class="form-input" :class="{ invalid: errors.firstName }" v-model="firstName" placeholder="First Name" autocomplete="given-name"/>
-        <p v-if="errors.firstName" class="error">{{ errors.firstName }}</p>
+      <div class="fields">
+        <div class="field">
+          <input class="form-input" :class="{ invalid: errors.firstName }" v-model="firstName" placeholder="First Name" autocomplete="given-name"/>
+          <p v-if="errors.firstName" class="error">{{ errors.firstName }}</p>
+        </div>
+
+        <div class="field">
+          <input class="form-input" :class="{ invalid: errors.lastName }" v-model="lastName" placeholder="Last Name" autocomplete="family-name"/>
+          <p v-if="errors.lastName" class="error">{{ errors.lastName }}</p>
+        </div>
+
+        <div class="field">
+          <input class="form-input" :class="{ invalid: errors.email }" v-model="email" type="email" placeholder="Email" autocomplete="email"/>
+          <p v-if="errors.email" class="error">{{ errors.email }}</p>
+        </div>
+
+        <div class="field">
+          <input class="form-input" :class="{ invalid: errors.password }" v-model="password" type="password" placeholder="Password" autocomplete="new-password"/>
+          <p v-if="errors.password" class="error">{{ errors.password }}</p>
+        </div>
+
+        <div class="field">
+          <input class="form-input" :class="{ invalid: errors.confirmPassword }" v-model="confirmPassword" type="password" placeholder="Confirm Password" autocomplete="new-password"/>
+          <p v-if="errors.confirmPassword" class="error">{{ errors.confirmPassword }}</p>
+        </div>
       </div>
 
-      <div class="field">
-        <input class="form-input" :class="{ invalid: errors.lastName }" v-model="lastName" placeholder="Last Name" autocomplete="family-name"/>
-        <p v-if="errors.lastName" class="error">{{ errors.lastName }}</p>
-      </div>
-
-      <div class="field">
-        <input class="form-input" :class="{ invalid: errors.email }" v-model="email" type="email" placeholder="Email" autocomplete="email"/>
-        <p v-if="errors.email" class="error">{{ errors.email }}</p>
-      </div>
-
-      <div class="field">
-        <input class="form-input" :class="{ invalid: errors.password }" v-model="password" type="password" placeholder="Password" autocomplete="new-password"/>
-        <p v-if="errors.password" class="error">{{ errors.password }}</p>
-      </div>
-
-      <div class="field">
-        <input class="form-input" :class="{ invalid: errors.confirmPassword }" v-model="confirmPassword" type="password" placeholder="Confirm Password" autocomplete="new-password"/>
-        <p v-if="errors.confirmPassword" class="error">{{ errors.confirmPassword }}</p>
-      </div>
-    </div>
-
-    <button class="submit-button">Sign Up</button>
-    <p class="switch-text">Already have an account? <RouterLink to="/login">Log In</RouterLink></p>
-  </form>
+      <button class="submit-button">Sign Up</button>
+      <p class="switch-text">Already have an account? <RouterLink to="/login">Log In</RouterLink></p>
+    </form>
+  </div>
 </template>
 
 <style scoped src="./form.css"></style>

@@ -1,13 +1,19 @@
+.page {
+  display: flex;
+  justify-content: center;
+  align-items: safe center;
+  min-height: 100%;
+  padding: 2rem 1rem;
+  box-sizing: border-box;
+  background: url('/images/background.jpg') center / cover;
+}
+
 .form {
   display: flex;
   flex-direction: column;
-  justify-content: safe center;
   align-items: center;
   gap: 2rem;
-  min-height: 100%;
-  margin: 0;
-  padding: 2rem 1rem 8rem;
-  box-sizing: border-box;
+  padding: 3rem;
   background-color: var(--gray);
   color: var(--beige);
   color-scheme: dark;

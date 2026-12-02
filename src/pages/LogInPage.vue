@@ -24,24 +24,26 @@ async function submit() {
 </script>
 
 <template>
-  <form class="form" novalidate @submit.prevent="submit">
-    <h1 class="title-text">Log in</h1>
+  <div class="page">
+    <form class="form" novalidate @submit.prevent="submit">
+      <h1 class="title-text">Log in</h1>
 
-    <div class="fields">
-      <div class="field">
-        <input class="form-input" :class="{ invalid: errors.email }" v-model="email" type="email" placeholder="Email" autocomplete="email"/>
-        <p v-if="errors.email" class="error">{{ errors.email }}</p>
+      <div class="fields">
+        <div class="field">
+          <input class="form-input" :class="{ invalid: errors.email }" v-model="email" type="email" placeholder="Email" autocomplete="email"/>
+          <p v-if="errors.email" class="error">{{ errors.email }}</p>
+        </div>
+
+        <div class="field">
+          <input class="form-input" :class="{ invalid: errors.password }" v-model="password" type="password" placeholder="Password" autocomplete="current-password"/>
+          <p v-if="errors.password" class="error">{{ errors.password }}</p>
+        </div>
       </div>
 
-      <div class="field">
-        <input class="form-input" :class="{ invalid: errors.password }" v-model="password" type="password" placeholder="Password" autocomplete="current-password"/>
-        <p v-if="errors.password" class="error">{{ errors.password }}</p>
-      </div>
-    </div>
-
-    <button class="submit-button">Log In</button>
-    <p class="switch-text">Don't have an account? <RouterLink to="/signup">Sign Up</RouterLink></p>
-  </form>
+      <button class="submit-button">Log In</button>
+      <p class="switch-text">Don't have an account? <RouterLink to="/signup">Sign Up</RouterLink></p>
+    </form>
+  </div>
 </template>
 
 <style scoped src="./form.css"></style>
