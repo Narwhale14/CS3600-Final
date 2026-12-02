@@ -1,16 +1,20 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, reactive, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { loggedIn, api, checkName, checkEmail, checkPassword, checkConfirmPassword } from '../auth.ts';
 
+const route = useRoute();
 const router = useRouter();
+
+const salesperson = computed(() => route.query.as === 'salesperson');
 
 const firstName = ref('');
 const lastName = ref('');
 const email = ref('');
 const password = ref('');
 const confirmPassword = ref('');
-const errors = reactive({ firstName: '', lastName: '', email: '', password: '', confirmPassword: '' });
+const dealership = ref('');
+const errors = reactive({ firstName: '', lastName: '', email: '', password: '', confirmPassword: '', dealership: '' });
 
 async function submit() {
   errors.firstName = checkName(firstName.value, 'First name');
@@ -18,9 +22,10 @@ async function submit() {
   errors.email = checkEmail(email.value);
   errors.password = checkPassword(password.value);
   errors.confirmPassword = checkConfirmPassword(password.value, confirmPassword.value);
+  errors.dealership = salesperson.value && dealership.value.trim() === '' ? 'Dealership is required' : '';
   if(Object.values(errors).some(error => error)) return;
 
-  const data = await api('signup', { firstName: firstName.value.trim(), lastName: lastName.value.trim(), email: email.value.trim(), password: password.value });
+  const data = await api('signup', { firstName: firstName.value.trim(), lastName: lastName.value.trim(), email: email.value.trim(), password: password.value, dealership: salesperson.value ? dealership.value.trim() : undefined });
   errors.email = data.error ?? '';
   if(data.error) return;
 
@@ -59,10 +64,24 @@ async function submit() {
           <input class="form-input" :class="{ invalid: errors.confirmPassword }" v-model="confirmPassword" type="password" placeholder="Confirm Password" autocomplete="new-password"/>
           <p v-if="errors.confirmPassword" class="error">{{ errors.confirmPassword }}</p>
         </div>
+
+        <div v-if="salesperson" class="field">
+          <input class="form-input" :class="{ invalid: errors.dealership }" v-model="dealership" list="dealerships" placeholder="Dealership" autocomplete="off"/>
+          <datalist id="dealerships">
+            <option value="WheelSteal Motors"></option>
+            <option value="Downtown Auto"></option>
+            <option value="Northside Cars"></option>
+          </datalist>
+          <p v-if="errors.dealership" class="error">{{ errors.dealership }}</p>
+        </div>
       </div>
 
       <button class="submit-button">Sign Up</button>
-      <p class="switch-text">Already have an account? <RouterLink to="/login">Log In</RouterLink></p>
+      <p class="switch-text">
+        Already have an account? <RouterLink to="/login">Log In</RouterLink><br/>
+        <template v-if="salesperson">Buying cars? <RouterLink to="/signup">Customer Sign Up</RouterLink></template>
+        <template v-else>Selling cars? <RouterLink to="/signup?as=salesperson">Salesperson Sign Up</RouterLink></template>
+      </p>
     </form>
   </div>
 </template>
