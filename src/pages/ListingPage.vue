@@ -6,6 +6,7 @@ import { formatNumber } from '../utils';
 
 const route = useRoute();
 const listing = ref<Cars | null>(null);
+const saved = ref(false);
 
 watch(() => route.params.id, async (vin) => {
   listing.value = await getCar(String(vin));
@@ -34,10 +35,13 @@ const listedMiles = computed(() => {
     </div>
 
     <div class="details-panel">
-      <h2 style="margin-bottom: 0;">{{ listing.title }}</h2>
-      <h3 style="margin-top: 0;">${{ formatNumber(Number(listing.listing_price)) }}</h3>
-      <div class="list-age-location">Listed {{ listedDate }} in {{ listing.city }}, {{ listing.state }}</div>
-      
+      <div class="summary">
+        <h2 style="margin-bottom: 0;">{{ listing.title }}</h2>
+        <h3 style="margin-top: 0;">${{ formatNumber(Number(listing.listing_price)) }}</h3>
+        <div class="list-age-location">Listed {{ listedDate }} in {{ listing.city }}, {{ listing.state }}</div>
+        <button class="save-button mdi" :class="saved ? 'mdi-bookmark' : 'mdi-bookmark-outline'" title="Save" @click="saved = !saved"></button>
+      </div>
+
       <hr/>
       <h3>About this vehicle</h3>
       <div class="details-container">
@@ -126,6 +130,36 @@ const listedMiles = computed(() => {
 
 .close-button:hover {
   background-color: rgba(0, 0, 0, 0.3);
+}
+
+.summary {
+  position: relative;
+}
+
+.save-button {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background-color: var(--gray);
+  color: var(--beige);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.save-button:hover {
+  background-color: color-mix(in oklab, var(--gray), white 10%);
+}
+
+.save-button.mdi-bookmark::before {
+  background: var(--accent-gradient);
+  background-clip: text;
+  color: transparent;
 }
 
 .list-age-location {

@@ -37,8 +37,8 @@ CREATE TABLE `car` (
   CONSTRAINT `chk_car_price` CHECK (`listing_price` >= 0)
 ) ENGINE=InnoDB;
 
-CREATE TABLE `customer` (
-  `customer_id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+CREATE TABLE `user` (
+  `user_id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   `first_name` VARCHAR(50) NOT NULL,
   `last_name` VARCHAR(50) NOT NULL,
   `phone` VARCHAR(20) DEFAULT NULL,
@@ -46,12 +46,16 @@ CREATE TABLE `customer` (
   `password_hash` VARCHAR(255) DEFAULT NULL
 ) ENGINE=InnoDB;
 
+CREATE TABLE `dealership` (
+  `dealership_id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `name` VARCHAR(100) NOT NULL UNIQUE
+) ENGINE=InnoDB;
+
 CREATE TABLE `salesperson` (
-  `salesperson_id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  `first_name` VARCHAR(50) NOT NULL,
-  `last_name` VARCHAR(50) NOT NULL,
-  `phone` VARCHAR(20) DEFAULT NULL,
-  `email` VARCHAR(100) DEFAULT NULL
+  `user_id` INT NOT NULL PRIMARY KEY,
+  `dealership_id` INT NOT NULL,
+  CONSTRAINT `fk_salesperson_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_salesperson_dealership` FOREIGN KEY (`dealership_id`) REFERENCES `dealership` (`dealership_id`)
 ) ENGINE=InnoDB;
 
 CREATE TABLE `sale` (
@@ -62,17 +66,16 @@ CREATE TABLE `sale` (
   `sale_price` DECIMAL(10,2) NOT NULL,
   `sale_date` DATE NOT NULL,
   CONSTRAINT `fk_sale_car` FOREIGN KEY (`vin`) REFERENCES `car` (`vin`),
-  CONSTRAINT `fk_sale_customer` FOREIGN KEY (`customer_id`) REFERENCES `customer` (`customer_id`),
-  CONSTRAINT `fk_sale_salesperson` FOREIGN KEY (`salesperson_id`) REFERENCES `salesperson` (`salesperson_id`),
+  CONSTRAINT `fk_sale_customer` FOREIGN KEY (`customer_id`) REFERENCES `user` (`user_id`),
+  CONSTRAINT `fk_sale_salesperson` FOREIGN KEY (`salesperson_id`) REFERENCES `salesperson` (`user_id`),
   CONSTRAINT `chk_sale_price` CHECK (`sale_price` >= 0)
 ) ENGINE=InnoDB;
 
--- Customer favorites: many-to-many relationship between customer and car.
 CREATE TABLE `saved` (
-  `customer_id` INT NOT NULL,
+  `user_id` INT NOT NULL,
   `vin` CHAR(17) NOT NULL,
   `saved_date` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`customer_id`, `vin`),
-  CONSTRAINT `fk_saved_customer` FOREIGN KEY (`customer_id`) REFERENCES `customer` (`customer_id`) ON DELETE CASCADE,
+  PRIMARY KEY (`user_id`, `vin`),
+  CONSTRAINT `fk_saved_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`) ON DELETE CASCADE,
   CONSTRAINT `fk_saved_car` FOREIGN KEY (`vin`) REFERENCES `car` (`vin`) ON DELETE CASCADE
 ) ENGINE=InnoDB;
