@@ -125,7 +125,7 @@ function clearFilters() {
     <label v-for="d in dropdowns" :key="d.key">
       {{ d.label }}
       <select v-model="filters[d.key]">
-        <option value="">Any</option>
+        <option :value="undefined">Any</option>
         <option v-for="option in d.options" :key="option" :value="option">
           {{ option }}
         </option>
