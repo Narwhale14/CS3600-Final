@@ -1,26 +1,7 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
-import { BODY_TYPES, PAPERS, FUEL_TYPES, TRANSMISSIONS, DRIVETRAINS } from '../cars.ts';
-
-interface Preferences {
-  minPrice: number | '';
-  maxPrice: number | '';
-  minYear: number | '';
-  maxYear: number | '';
-  make: string;
-  model: string;
-  bodyType: string;
-  fuelType: string;
-  transmission: string;
-  drivetrain: string;
-  exteriorColor: string;
-  interiorColor: string;
-  maxMileage: number | '';
-  maxOwners: number | '';
-  papers: string;
-  city: string;
-  state: string;
-}
+import { computed, reactive, ref, onMounted } from 'vue';
+import { api } from '../auth.ts';
+import { BODY_TYPES, PAPERS, FUEL_TYPES, TRANSMISSIONS, DRIVETRAINS, type Preferences } from '../cars.ts';
 
 function noPreferences(): Preferences {
   return {
@@ -38,8 +19,18 @@ const preferences = reactive(noPreferences());
 const saved = ref(noPreferences());
 const changed = computed(() => JSON.stringify(preferences) !== JSON.stringify(saved.value));
 
+const error = ref('');
 const noErrors = () => ({ price: '', year: '' });
 const errors = reactive(noErrors());
+
+async function getPreferences() {
+  const data = await api('getPreferences');
+  error.value = data.error ?? '';
+  if(data.error) return;
+
+  Object.assign(preferences, data);
+  saved.value = { ...preferences };
+}
 
 function digitsOnly(event: KeyboardEvent) {
   if(['-', '+', 'e', 'E', '.'].includes(event.key)) {
@@ -52,10 +43,14 @@ function checkRange(low: number | '', high: number | '', label: string) {
   return '';
 }
 
-function save() {
+async function save() {
   errors.price = checkRange(preferences.minPrice, preferences.maxPrice, 'price');
   errors.year = checkRange(preferences.minYear, preferences.maxYear, 'year');
   if(Object.values(errors).some(error => error)) return;
+
+  const data = await api('savePreferences', preferences);
+  error.value = data.error ?? '';
+  if(data.error) return;
 
   saved.value = { ...preferences };
 }
@@ -64,12 +59,16 @@ function clear() {
   Object.assign(preferences, noPreferences());
   Object.assign(errors, noErrors());
 }
+
+onMounted(getPreferences);
 </script>
 
 <template>
   <div class="page">
-    <form class="form" novalidate @submit.prevent="save">
+    <form class="form" novalidate @submit.prevent>
       <h1 class="title-text">Preferences</h1>
+
+      <p v-if="error" class="error">{{ error }}</p>
 
       <div class="preferences">
         <div class="preference">
@@ -173,7 +172,7 @@ function clear() {
 
       <div class="actions">
         <button type="button" class="submit-button" @click="clear">Clear</button>
-        <button class="submit-button" :disabled="!changed">Save</button>
+        <button type="button" class="submit-button" :disabled="!changed" @click="save">Save</button>
       </div>
     </form>
   </div>

@@ -1,15 +1,19 @@
 -- WheelSteal demonstration data for wheelsteal_corrected_schema.sql
--- Use only after creating the six tables in a fresh database.
+-- Use only after creating the tables from schema.sql in a fresh database.
 -- Demo VINs are synthetic identifiers, not genuine manufacturer VINs.
 USE `WheelSteal`;
 
 INSERT INTO `body_type` VALUES (1,'Body Type',NULL),(2,'Car',1),(3,'SUV',1),(4,'Truck',1),(5,'Sedan',2),(6,'Hatchback',2),(7,'Coupe',2),(8,'Full-Size SUV',3),(9,'Mid-Size SUV',3),(10,'Compact SUV',3),(11,'Pickup',4),(12,'Heavy-Duty Pickup',4),(13,'Commercial Truck',4);
 
-INSERT INTO `customer` (`customer_id`,`first_name`,`last_name`,`phone`,`email`) VALUES
-(1,'John','Doe','208-111-2222','john.doe@test.com');
+INSERT INTO `user` (`user_id`,`first_name`,`last_name`,`phone`,`email`) VALUES
+(1,'John','Doe','208-111-2222','john.doe@test.com'),
+(2,'Joe','Bart','208-333-4444','joe.bart@test.com');
 
-INSERT INTO `salesperson` (`salesperson_id`,`first_name`,`last_name`,`phone`,`email`) VALUES
-(1,'Eliot','Bicak','208-800-1122','eliot.bicak@test.com');
+INSERT INTO `dealership` (`dealership_id`,`name`) VALUES
+(1,'Cars4Days');
+
+INSERT INTO `salesperson` (`user_id`,`dealership_id`) VALUES
+(2,1);
 
 INSERT INTO `car` (`vin`,`make`,`model`,`year`,`mileage`,`listing_price`,`status`,`city`,`state`,`body_type_id`,`image_url`,`exterior_color`,`fuel_type`,`transmission`,`title`,`description`,`owners`,`papers`,`interior_color`,`drivetrain`,`created_at`) VALUES
 ('D8FD4F95CD58111F1','Honda','Civic',2022,28500,24500.00,'Available','Moscow','ID',5,'/images/civic.jpg','Blue','Gas','Automatic','2022 Honda Civic - Clean, Low Miles','One owner, no accidents. Regular oil changes and new tires last spring. Great on gas.',1,'Clean','Black','FWD','2026-10-31 00:00:00'),
@@ -24,7 +28,7 @@ INSERT INTO `car` (`vin`,`make`,`model`,`year`,`mileage`,`listing_price`,`status
 ('DEMO0000000000001','Toyota','Camry',2021,42000,22995.00,'Sold','Moscow','ID',5,'/images/camry.jpg','Silver','Gas','Automatic','2021 Toyota Camry SE','Comfortable commuter with low maintenance costs. Recently detailed.',1,'Clean','Beige','FWD','2026-10-31 00:00:00');
 
 INSERT INTO `sale` (`sale_id`,`vin`,`customer_id`,`salesperson_id`,`sale_price`,`sale_date`) VALUES
-(1,'DEMO0000000000001',1,1,22500.00,'2026-10-31');
+(1,'DEMO0000000000001',1,2,22500.00,'2026-10-31');
 
 -- No saved favorites are seeded: customers can save cars after login.
 -- password_hash is NULL for imported demo customers. Registration/login must

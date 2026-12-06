@@ -79,3 +79,28 @@ CREATE TABLE `saved` (
   CONSTRAINT `fk_saved_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`) ON DELETE CASCADE,
   CONSTRAINT `fk_saved_car` FOREIGN KEY (`vin`) REFERENCES `car` (`vin`) ON DELETE CASCADE
 ) ENGINE=InnoDB;
+
+CREATE TABLE `preference` (
+  `user_id` INT NOT NULL PRIMARY KEY,
+  `min_price` INT UNSIGNED DEFAULT NULL,
+  `max_price` INT UNSIGNED DEFAULT NULL,
+  `min_year` SMALLINT UNSIGNED DEFAULT NULL,
+  `max_year` SMALLINT UNSIGNED DEFAULT NULL,
+  `make` VARCHAR(50) DEFAULT NULL,
+  `model` VARCHAR(50) DEFAULT NULL,
+  `body_type_id` INT DEFAULT NULL,
+  `fuel_type` ENUM('Diesel','Gas','Hybrid','EV','Other','Unknown') DEFAULT NULL,
+  `transmission` ENUM('Manual','Automatic','Other','Unknown') DEFAULT NULL,
+  `drivetrain` ENUM('FWD','RWD','AWD','4WD','Other','Unknown') DEFAULT NULL,
+  `exterior_color` VARCHAR(50) DEFAULT NULL,
+  `interior_color` VARCHAR(50) DEFAULT NULL,
+  `max_mileage` INT UNSIGNED DEFAULT NULL,
+  `max_owners` INT UNSIGNED DEFAULT NULL,
+  `papers` ENUM('Clean','Rebuilt','Salvage','Flood','Lemon','Junk','Other','Unknown') DEFAULT NULL,
+  `city` VARCHAR(100) DEFAULT NULL,
+  `state` CHAR(2) DEFAULT NULL,
+  CONSTRAINT `fk_preference_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_preference_body_type` FOREIGN KEY (`body_type_id`) REFERENCES `body_type` (`body_type_id`),
+  CONSTRAINT `chk_preference_price` CHECK (`min_price` IS NULL OR `max_price` IS NULL OR `min_price` <= `max_price`),
+  CONSTRAINT `chk_preference_year` CHECK (`min_year` IS NULL OR `max_year` IS NULL OR `min_year` <= `max_year`)
+) ENGINE=InnoDB;

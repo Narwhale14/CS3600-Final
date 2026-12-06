@@ -32,14 +32,14 @@ export const DRIVETRAINS = ['FWD', 'RWD', 'AWD', '4WD', 'Other', 'Unknown'] as c
 
 export interface CarFilters {
   search?: string,
-  minPrice?: number;
-  maxPrice?: number;
-  minYear?: number;
-  maxYear?: number;
+  minPrice?: number | '';
+  maxPrice?: number | '';
+  minYear?: number | '';
+  maxYear?: number | '';
   make?: string;
   model?: string;
-  maxMileage?: string;
-  maxOwners?: string;
+  maxMileage?: number | '';
+  maxOwners?: number | '';
   bodyType?: string;
   fuelType?: string;
   transmission?: string;
@@ -51,6 +51,8 @@ export interface CarFilters {
   exteriorColor?: string;
   interiorColor?: string;
 }
+
+export type Preferences = Required<Omit<CarFilters, 'search' | 'status'>>;
 
 export interface CarRelaxation {
   requested: string;

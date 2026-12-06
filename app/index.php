@@ -1,6 +1,7 @@
 <?php
 
 $db = require __DIR__ . '/db.php';
+session_start();
 
 header('Content-Type: application/json');
 
@@ -8,18 +9,39 @@ if(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/api/auth') {
     require __DIR__ . '/auth.php';
 }
 
+$userID = $_SESSION['user_id'] ?? null;
+
 // body_type is joined in by name since car only stores its id
-$select = '
-    SELECT c.*, b.type_name AS body_type
+$select = "
+    SELECT c.*, b.type_name AS body_type,
+        IFNULL(c.listing_price >= p.min_price, 0) +
+        IFNULL(c.listing_price <= p.max_price, 0) +
+        IFNULL(c.year >= p.min_year, 0) +
+        IFNULL(c.year <= p.max_year, 0) +
+        IFNULL(c.make LIKE CONCAT('%', p.make, '%'), 0) +
+        IFNULL(c.model LIKE CONCAT('%', p.model, '%'), 0) +
+        IFNULL(c.body_type_id = p.body_type_id, 0) +
+        IFNULL(c.fuel_type = p.fuel_type, 0) +
+        IFNULL(c.transmission = p.transmission, 0) +
+        IFNULL(c.drivetrain = p.drivetrain, 0) +
+        IFNULL(c.exterior_color LIKE CONCAT('%', p.exterior_color, '%'), 0) +
+        IFNULL(c.interior_color LIKE CONCAT('%', p.interior_color, '%'), 0) +
+        IFNULL(c.mileage <= p.max_mileage, 0) +
+        IFNULL(c.owners <= p.max_owners, 0) +
+        IFNULL(c.papers = p.papers, 0) +
+        IFNULL(c.city LIKE CONCAT('%', p.city, '%'), 0) +
+        IFNULL(c.state = p.state, 0) AS match_score
     FROM car c
     JOIN body_type b
       ON b.body_type_id = c.body_type_id
-';
+    LEFT JOIN preference p
+      ON p.user_id = :userID
+";
 
 // GET /api/cars?vin=
 if(isset($_GET['vin'])) {
-    $stmt = $db->prepare("$select WHERE c.vin = ?");
-    $stmt->execute([$_GET['vin']]);
+    $stmt = $db->prepare("$select WHERE c.vin = :vin");
+    $stmt->execute(['vin' => $_GET['vin'], 'userID' => $userID]);
 
     echo json_encode($stmt->fetch() ?: null);
     exit;
@@ -27,7 +49,7 @@ if(isset($_GET['vin'])) {
 
 // GET /api/cars
 $where = [];
-$params = [];
+$params = ['userID' => $userID];
 
 $textFilters = [
     'make' => 'c.make',
@@ -110,7 +132,7 @@ function searchCars(PDO $db, string $select, array $where, array $params, ?array
         $sql .= ' WHERE ' . implode(' AND ', $conditions);
     }
 
-    $sql .= ' ORDER BY c.created_at DESC';
+    $sql .= ' ORDER BY match_score DESC, c.created_at DESC';
     $stmt = $db->prepare($sql);
     $stmt->execute($bindings);
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
