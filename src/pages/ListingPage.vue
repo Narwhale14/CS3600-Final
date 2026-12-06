@@ -8,6 +8,7 @@ const route = useRoute();
 const router = useRouter();
 const listing = ref<Cars | null>(null);
 const saved = ref(false);
+const bought = ref(false);
 
 watch(() => route.params.id, async (vin) => {
   listing.value = await getCar(String(vin));
@@ -45,6 +46,10 @@ function close() {
         <h2 style="margin-bottom: 0;">{{ listing.title }}</h2>
         <h3 style="margin-top: 0;">${{ formatNumber(Number(listing.listing_price)) }}</h3>
         <div class="list-age-location">Listed {{ listedDate }} in {{ listing.city }}, {{ listing.state }}</div>
+      </div>
+
+      <div class="actions">
+        <button class="buy-button" :class="{ bought }" @click="bought = !bought">{{ bought ? 'Return' : 'Buy Now' }}</button>
         <button class="save-button mdi" :class="saved ? 'mdi-bookmark' : 'mdi-bookmark-outline'" title="Save" @click="saved = !saved"></button>
       </div>
 
@@ -139,14 +144,14 @@ function close() {
   background-color: rgba(0, 0, 0, 0.3);
 }
 
-.summary {
-  position: relative;
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
 }
 
 .save-button {
-  position: absolute;
-  right: 0;
-  bottom: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -167,6 +172,34 @@ function close() {
   background: var(--accent-gradient);
   background-clip: text;
   color: transparent;
+}
+
+.buy-button {
+  flex: 1;
+  height: 2.5rem;
+  background: var(--accent-gradient);
+  color: var(--gray);
+  font-weight: bold;
+  cursor: pointer;
+  clip-path: polygon(0 0, calc(100% - 1rem) 0, 100% 100%, 1rem 100%);
+}
+
+.buy-button:hover {
+  filter: brightness(1.1);
+}
+
+.buy-button.bought {
+  border: 2px solid var(--accent-red);
+  border-radius: 2px;
+  background: var(--gray);
+  color: var(--accent-red);
+  clip-path: none;
+}
+
+.buy-button.bought:hover {
+  background-color: var(--accent-red);
+  color: var(--gray);
+  filter: none;
 }
 
 .list-age-location {
