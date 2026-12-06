@@ -79,14 +79,16 @@ onMounted(getUser);
       <p v-if="error" class="error">{{ error }}</p>
 
       <div class="fields">
-        <div class="field">
-          <input class="form-input" :class="{ invalid: errors.firstName }" v-model="firstName" :disabled="!editing" placeholder="First Name" autocomplete="given-name"/>
-          <p v-if="errors.firstName" class="error">{{ errors.firstName }}</p>
-        </div>
+        <div class="field-row">
+          <div class="field">
+            <input class="form-input" :class="{ invalid: errors.firstName }" v-model="firstName" :disabled="!editing" placeholder="First Name" autocomplete="given-name"/>
+            <p v-if="errors.firstName" class="error">{{ errors.firstName }}</p>
+          </div>
 
-        <div class="field">
-          <input class="form-input" :class="{ invalid: errors.lastName }" v-model="lastName" :disabled="!editing" placeholder="Last Name" autocomplete="family-name"/>
-          <p v-if="errors.lastName" class="error">{{ errors.lastName }}</p>
+          <div class="field">
+            <input class="form-input" :class="{ invalid: errors.lastName }" v-model="lastName" :disabled="!editing" placeholder="Last Name" autocomplete="family-name"/>
+            <p v-if="errors.lastName" class="error">{{ errors.lastName }}</p>
+          </div>
         </div>
 
         <div class="field">
@@ -99,14 +101,16 @@ onMounted(getUser);
           <p v-if="errors.currentPassword" class="error">{{ errors.currentPassword }}</p>
         </div>
 
-        <div class="field">
-          <input class="form-input" :class="{ invalid: errors.password }" v-model="password" :disabled="!editing" type="password" :placeholder="editing ? 'New Password (Optional)' : '********'" autocomplete="new-password"/>
-          <p v-if="errors.password" class="error">{{ errors.password }}</p>
-        </div>
+        <div class="field-row">
+          <div class="field">
+            <input class="form-input" :class="{ invalid: errors.password }" v-model="password" :disabled="!editing" type="password" :placeholder="editing ? 'New Password (Optional)' : '********'" autocomplete="new-password"/>
+            <p v-if="errors.password" class="error">{{ errors.password }}</p>
+          </div>
 
-        <div v-if="editing" class="field">
-          <input class="form-input" :class="{ invalid: errors.confirmPassword }" v-model="confirmPassword" type="password" placeholder="Confirm Password" autocomplete="new-password"/>
-          <p v-if="errors.confirmPassword" class="error">{{ errors.confirmPassword }}</p>
+          <div v-if="editing" class="field">
+            <input class="form-input" :class="{ invalid: errors.confirmPassword }" v-model="confirmPassword" type="password" placeholder="Confirm Password" autocomplete="new-password"/>
+            <p v-if="errors.confirmPassword" class="error">{{ errors.confirmPassword }}</p>
+          </div>
         </div>
       </div>
 

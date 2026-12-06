@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { getCar, type Cars } from '../cars';
 import { formatNumber } from '../utils';
 
 const route = useRoute();
+const router = useRouter();
 const listing = ref<Cars | null>(null);
 const saved = ref(false);
 
@@ -21,6 +22,11 @@ const listedMiles = computed(() => {
   if(!listing.value) return 0;
   return new Intl.NumberFormat('en-US').format(listing.value.mileage);
 });
+
+function close() {
+  if(router.options.history.state.back) router.back();
+  else router.push('/browse');
+}
 </script>
 
 <template>
@@ -29,9 +35,9 @@ const listedMiles = computed(() => {
       <img class="backdrop" :src="listing.image_url ?? undefined"/>
       <img class="photo" :src="listing.image_url ?? undefined" :alt="listing.title"/>
 
-      <RouterLink to="/browse" class="close-button" aria-label="Back to browse">
+      <button class="close-button" aria-label="Close" @click="close">
         <span class="mdi mdi-close"></span>
-      </RouterLink>
+      </button>
     </div>
 
     <div class="details-panel">
@@ -120,12 +126,13 @@ const listedMiles = computed(() => {
   align-items: center;
   justify-content: center;
   width: 2.5rem;
+  padding: 0;
   border-radius: 50%;
 
   background-color: rgba(0, 0, 0, 0.5);
   color: white;
   font-size: 1.5rem;
-  text-decoration: none;
+  cursor: pointer;
 }
 
 .close-button:hover {
