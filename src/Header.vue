@@ -2,13 +2,16 @@
 import { computed } from 'vue';
 import { loggedIn } from './auth.ts';
 
-const profileItems = computed(() => loggedIn.value ? [
-  { label: 'Preferences', to: '/preferences' },
-  { label: 'Saved', to: '/saved' },
-  { label: 'Purchases', to: '/purchases' }
-] : [
-  { label: 'Log In', to: '/login' },
-  { label: 'Sign Up', to: '/signup' }
+const navItems = computed(() => [
+  { label: 'Dealerships', to: '/dealerships' },
+  ...(loggedIn.value ? [
+    { label: 'Preferences', to: '/preferences' },
+    { label: 'Saved', to: '/saved' },
+    { label: 'Purchases', to: '/purchases' }
+  ] : [
+    { label: 'Log In', to: '/login' },
+    { label: 'Sign Up', to: '/signup' }
+  ])
 ]);
 </script>
 
@@ -19,7 +22,7 @@ const profileItems = computed(() => loggedIn.value ? [
     </RouterLink>
 
     <nav class="header-nav">
-      <RouterLink v-for="item in profileItems" :key="item.to" :to="item.to" class="shard">
+      <RouterLink v-for="item in navItems" :key="item.to" :to="item.to" class="shard">
         {{ item.label }}
       </RouterLink>
 
