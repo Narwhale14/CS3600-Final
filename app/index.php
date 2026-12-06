@@ -11,25 +11,33 @@ if(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/api/auth') {
 
 $userID = $_SESSION['user_id'] ?? null;
 
-$preferenceScores = [
-    'min_price' => 'IF(c.listing_price >= p.min_price, 1, c.listing_price / p.min_price)',
-    'max_price' => 'IF(c.listing_price <= p.max_price, 1, p.max_price / c.listing_price)',
-    'min_year' => 'IF(c.year >= p.min_year, 1, 1 / (1 + p.min_year - c.year))',
-    'max_year' => 'IF(c.year <= p.max_year, 1, 1 / (1 + c.year - p.max_year))',
-    'make' => "c.make LIKE CONCAT('%', p.make, '%')",
-    'model' => "c.model LIKE CONCAT('%', p.model, '%')",
-    'body_type_id' => 'IF(c.body_type_id = p.body_type_id, 1, (b.parent_type_id = pb.parent_type_id) / 2)',
-    'fuel_type' => 'c.fuel_type = p.fuel_type',
-    'transmission' => 'c.transmission = p.transmission',
-    'drivetrain' => 'c.drivetrain = p.drivetrain',
-    'exterior_color' => "c.exterior_color LIKE CONCAT('%', p.exterior_color, '%')",
-    'interior_color' => "c.interior_color LIKE CONCAT('%', p.interior_color, '%')",
-    'max_mileage' => 'IF(c.mileage <= p.max_mileage, 1, p.max_mileage / c.mileage)',
-    'max_owners' => 'IF(c.owners <= p.max_owners, 1, 1 / (1 + c.owners - p.max_owners))',
-    'papers' => 'c.papers = p.papers',
-    'city' => "c.city LIKE CONCAT('%', p.city, '%')",
-    'state' => 'c.state = p.state'
+$exactPrefs = ['fuel_type', 'transmission', 'drivetrain', 'papers', 'state'];
+$containsPrefs = ['make', 'model', 'exterior_color', 'interior_color', 'city'];
+$rangePrefs = [
+    'min_price' => ['listing_price', 'p.min_price'],
+    'max_price' => ['listing_price', 'p.max_price'],
+    'max_mileage' => ['mileage', 'p.max_mileage'],
+    'min_year' => ['year', 1],
+    'max_year' => ['year', 1],
+    'max_owners' => ['owners', 1]
 ];
+
+$preferenceScores = [
+    'body_type_id' => 'IF(c.body_type_id = p.body_type_id, 1, (b.parent_type_id = pb.parent_type_id) / 2)'
+];
+
+foreach($exactPrefs as $column) {
+    $preferenceScores[$column] = "c.$column = p.$column";
+}
+
+foreach($containsPrefs as $column) {
+    $preferenceScores[$column] = "c.$column LIKE CONCAT('%', p.$column, '%')";
+}
+
+foreach($rangePrefs as $pref => [$column, $step]) {
+    $operator = str_starts_with($pref, 'min_') ? '>=' : '<=';
+    $preferenceScores[$pref] = "IF(c.$column $operator p.$pref, 1, 1 / (1 + ABS(c.$column - p.$pref) / $step))";
+}
 
 $matched = implode(' + ', array_map(fn($score) => "IFNULL($score, 0)", $preferenceScores));
 $preferenceCount = implode(' + ', array_map(fn($column) => "(p.$column IS NOT NULL)", array_keys($preferenceScores)));
