@@ -7,6 +7,7 @@ import SavedPage from "./pages/SavedPage.vue";
 import PurchasesPage from "./pages/PurchasesPage.vue";
 import LogInPage from "./pages/LogInPage.vue";
 import SignUpPage from "./pages/SignUpPage.vue";
+import DealershipsPage from "./pages/DealershipsPage.vue";
 
 export default createRouter({
     history: createWebHistory(),
@@ -19,6 +20,7 @@ export default createRouter({
         { path: '/saved', component: SavedPage },
         { path: '/purchases', component: PurchasesPage },
         { path: '/login', component: LogInPage },
-        { path: '/signup', component: SignUpPage }
+        { path: '/signup', component: SignUpPage },
+        { path: '/dealerships', component: DealershipsPage }
     ]
 });

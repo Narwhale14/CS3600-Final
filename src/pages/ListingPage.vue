@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { getCar, getSavedCars, saveCar, unsaveCar, type Cars } from '../cars';
 import { loggedIn } from '../auth';
 import { formatNumber } from '../utils';
 
 const route = useRoute();
+const router = useRouter();
 const listing = ref<Cars | null>(null);
 const saved = ref(false);
 const saving = ref(false);
 const saveError = ref('');
+const bought = ref(false);
 
 watch([() => route.params.id, loggedIn], async ([vin, isLoggedIn], _, onCleanup) => {
     let cancelled = false;
@@ -76,6 +78,11 @@ const listedMiles = computed(() => {
   if(!listing.value) return 0;
   return new Intl.NumberFormat('en-US').format(listing.value.mileage);
 });
+
+function close() {
+  if(router.options.history.state.back) router.back();
+  else router.push('/browse');
+}
 </script>
 
 <template>
@@ -84,9 +91,9 @@ const listedMiles = computed(() => {
       <img class="backdrop" :src="listing.image_url ?? undefined"/>
       <img class="photo" :src="listing.image_url ?? undefined" :alt="listing.title"/>
 
-      <RouterLink to="/browse" class="close-button" aria-label="Back to browse">
+      <button class="close-button" aria-label="Close" @click="close">
         <span class="mdi mdi-close"></span>
-      </RouterLink>
+      </button>
     </div>
 
     <div class="details-panel">
@@ -94,8 +101,11 @@ const listedMiles = computed(() => {
         <h2 style="margin-bottom: 0;">{{ listing.title }}</h2>
         <h3 style="margin-top: 0;">${{ formatNumber(Number(listing.listing_price)) }}</h3>
         <div class="list-age-location">Listed {{ listedDate }} in {{ listing.city }}, {{ listing.state }}</div>
-        <button class="save-button mdi" :class="saved ? 'mdi-bookmark' : 'mdi-bookmark-outline'" :title="saved ? 'Unsave vehicle' : 'Save vehicle'" :aria-label="saved ? 'Unsave vehicle' : 'Save vehicle'" :disabled="saving" @click="toggleSaved"> </button>
-        <p v-if="saveError">{{ saveError }}</p>
+      </div>
+
+      <div class="actions">
+        <button class="buy-button" :class="{ bought }" @click="bought = !bought">{{ bought ? 'Return' : 'Buy Now' }}</button>
+        <button class="save-button mdi" :class="saved ? 'mdi-bookmark' : 'mdi-bookmark-outline'" title="Save" @click="toggleSaved"></button>
       </div>
 
       <hr/>
@@ -176,26 +186,27 @@ const listedMiles = computed(() => {
   align-items: center;
   justify-content: center;
   width: 2.5rem;
+  padding: 0;
   border-radius: 50%;
 
   background-color: rgba(0, 0, 0, 0.5);
   color: white;
   font-size: 1.5rem;
-  text-decoration: none;
+  cursor: pointer;
 }
 
 .close-button:hover {
   background-color: rgba(0, 0, 0, 0.3);
 }
 
-.summary {
-  position: relative;
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
 }
 
 .save-button {
-  position: absolute;
-  right: 0;
-  bottom: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -216,6 +227,34 @@ const listedMiles = computed(() => {
   background: var(--accent-gradient);
   background-clip: text;
   color: transparent;
+}
+
+.buy-button {
+  flex: 1;
+  height: 2.5rem;
+  background: var(--accent-gradient);
+  color: var(--gray);
+  font-weight: bold;
+  cursor: pointer;
+  clip-path: polygon(0 0, calc(100% - 1rem) 0, 100% 100%, 1rem 100%);
+}
+
+.buy-button:hover {
+  filter: brightness(1.1);
+}
+
+.buy-button.bought {
+  border: 2px solid var(--accent-red);
+  border-radius: 2px;
+  background: var(--gray);
+  color: var(--accent-red);
+  clip-path: none;
+}
+
+.buy-button.bought:hover {
+  background-color: var(--accent-red);
+  color: var(--gray);
+  filter: none;
 }
 
 .list-age-location {

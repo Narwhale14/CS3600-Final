@@ -40,29 +40,16 @@ async function submit() {
       <h1 class="title-text">Sign up</h1>
 
       <div class="fields">
-        <div class="field">
-          <input class="form-input" :class="{ invalid: errors.firstName }" v-model="firstName" placeholder="First Name" autocomplete="given-name"/>
-          <p v-if="errors.firstName" class="error">{{ errors.firstName }}</p>
-        </div>
+        <div class="field-row">
+          <div class="field">
+            <input class="form-input" :class="{ invalid: errors.firstName }" v-model="firstName" placeholder="First Name" autocomplete="given-name"/>
+            <p v-if="errors.firstName" class="error">{{ errors.firstName }}</p>
+          </div>
 
-        <div class="field">
-          <input class="form-input" :class="{ invalid: errors.lastName }" v-model="lastName" placeholder="Last Name" autocomplete="family-name"/>
-          <p v-if="errors.lastName" class="error">{{ errors.lastName }}</p>
-        </div>
-
-        <div class="field">
-          <input class="form-input" :class="{ invalid: errors.email }" v-model="email" type="email" placeholder="Email" autocomplete="email"/>
-          <p v-if="errors.email" class="error">{{ errors.email }}</p>
-        </div>
-
-        <div class="field">
-          <input class="form-input" :class="{ invalid: errors.password }" v-model="password" type="password" placeholder="Password" autocomplete="new-password"/>
-          <p v-if="errors.password" class="error">{{ errors.password }}</p>
-        </div>
-
-        <div class="field">
-          <input class="form-input" :class="{ invalid: errors.confirmPassword }" v-model="confirmPassword" type="password" placeholder="Confirm Password" autocomplete="new-password"/>
-          <p v-if="errors.confirmPassword" class="error">{{ errors.confirmPassword }}</p>
+          <div class="field">
+            <input class="form-input" :class="{ invalid: errors.lastName }" v-model="lastName" placeholder="Last Name" autocomplete="family-name"/>
+            <p v-if="errors.lastName" class="error">{{ errors.lastName }}</p>
+          </div>
         </div>
 
         <div v-if="salesperson" class="field">
@@ -73,6 +60,23 @@ async function submit() {
             <option value="Northside Cars"></option>
           </datalist>
           <p v-if="errors.dealership" class="error">{{ errors.dealership }}</p>
+        </div>
+
+        <div class="field">
+          <input class="form-input" :class="{ invalid: errors.email }" v-model="email" type="email" placeholder="Email" autocomplete="email"/>
+          <p v-if="errors.email" class="error">{{ errors.email }}</p>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <input class="form-input" :class="{ invalid: errors.password }" v-model="password" type="password" placeholder="Password" autocomplete="new-password"/>
+            <p v-if="errors.password" class="error">{{ errors.password }}</p>
+          </div>
+
+          <div class="field">
+            <input class="form-input" :class="{ invalid: errors.confirmPassword }" v-model="confirmPassword" type="password" placeholder="Confirm Password" autocomplete="new-password"/>
+            <p v-if="errors.confirmPassword" class="error">{{ errors.confirmPassword }}</p>
+          </div>
         </div>
       </div>
 

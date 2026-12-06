@@ -17,7 +17,6 @@ watch(filters, (currentFilters, _, onCleanup) => {
     loading.value = true;
     error.value = '';
 
-    // Debounce requests while the user adjusts filters.
     const timeout = setTimeout(async () => {
       try {
         const result = await getCars(
@@ -40,7 +39,6 @@ watch(filters, (currentFilters, _, onCleanup) => {
       }
     }, 250);
 
-    // Prevent outdated requests from replacing newer results.
     onCleanup(() => {
       clearTimeout(timeout);
       controller.abort();
@@ -62,7 +60,6 @@ watch(filters, (currentFilters, _, onCleanup) => {
       </label>
     </div>
 
-    <!-- Inform the user when TAH relaxation is used. -->
     <div v-if="!loading && !error && relaxation" class="relaxation-notice">
       <strong>No {{ relaxation.requested }} listings matched.</strong>
 

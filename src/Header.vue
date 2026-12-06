@@ -1,25 +1,17 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed } from 'vue';
 import { loggedIn } from './auth.ts';
 
-const router = useRouter();
-
-const menuOpen = ref(false);
-
-const navItems = [
-  { label: 'All', to: '/browse' },
-  { label: 'Popular' },
-  { label: 'Recent Sales' }
-];
-const profileItems = computed(() => loggedIn.value ? [
-  { label: 'Profile Settings', to: '/settings' },
-  { label: 'Preferences', to: '/preferences' },
-  { label: 'Saved', to: '/saved' },
-  { label: 'Purchases', to: '/purchases' }
-] : [
-  { label: 'Sign In', to: '/login' },
-  { label: 'Sign Up', to: '/signup' }
+const navItems = computed(() => [
+  { label: 'Dealerships', to: '/dealerships' },
+  ...(loggedIn.value ? [
+    { label: 'Preferences', to: '/preferences' },
+    { label: 'Saved', to: '/saved' },
+    { label: 'Purchases', to: '/purchases' }
+  ] : [
+    { label: 'Log In', to: '/login' },
+    { label: 'Sign Up', to: '/signup' }
+  ])
 ]);
 </script>
 
@@ -29,23 +21,15 @@ const profileItems = computed(() => loggedIn.value ? [
       <h1>WheelSteal</h1>
     </RouterLink>
 
-    <div class="header-nav" :class="{ 'menu-open': menuOpen }">
-      <div class="shard-track">
-        <button v-for="(item, i) in navItems" :key="item.label" class="shard nav-shard" :style="{ '--i': navItems.length - 1 - i }" @click="item.to && router.push(item.to)">
-          {{ item.label }}
-        </button>
+    <nav class="header-nav">
+      <RouterLink v-for="item in navItems" :key="item.to" :to="item.to" class="shard">
+        {{ item.label }}
+      </RouterLink>
 
-        <div class="profile-menu">
-          <button v-for="(item, i) in profileItems" :key="item.to" class="shard menu-shard" :style="{ '--i': profileItems.length - 1 - i }" @click="router.push(item.to)">
-            {{ item.label }}
-          </button>
-        </div>
-      </div>
-
-      <div class="profile-shard" @click="menuOpen = !menuOpen">
-        <button class="profile-button pi" :class="menuOpen ? 'pi-times' : 'pi-user'"></button>
-      </div>
-    </div>
+      <RouterLink :to="loggedIn ? '/settings' : '/login'" class="profile-shard">
+        <span class="profile-icon pi pi-user"></span>
+      </RouterLink>
+    </nav>
   </div>
 </template>
 
@@ -85,60 +69,22 @@ const profileItems = computed(() => loggedIn.value ? [
   display: flex;
 }
 
-.shard-track {
-  flex: 1;
-  display: flex;
-  position: relative;
-}
-
 .shard {
   flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   margin-left: -1.5rem;
   background-color: var(--gray);
   padding: 0 2.5rem;
   color: var(--beige);
-  cursor: pointer;
+  text-decoration: none;
   clip-path: polygon(0 0, calc(100% - 2rem) 0, 100% 100%, 2rem 100%);
   font-size: 1.25rem;
 }
 
 .shard:hover, .profile-shard:hover {
   background: color-mix(in oklab, var(--gray), white 10%);
-}
-
-.nav-shard, .menu-shard {
-  transition-property: transform, opacity, visibility;
-  transition-duration: 450ms;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.nav-shard {
-  transition-delay: calc(var(--i) * 50ms);
-}
-
-.menu-open .nav-shard {
-  transform: translateX(-40%);
-  opacity: 0;
-  visibility: hidden;
-}
-
-.profile-menu {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  justify-content: flex-end;
-  pointer-events: none;
-}
-
-.menu-shard {
-  pointer-events: auto;
-  transform: translateX(calc((var(--i) + 1) * 100%));
-  visibility: hidden;
-}
-
-.menu-open .menu-shard {
-  transform: none;
-  visibility: visible;
 }
 
 .profile-shard {
@@ -149,18 +95,18 @@ const profileItems = computed(() => loggedIn.value ? [
   margin-left: -1.5rem;
   background: var(--gray);
   padding: 0 1rem 0 3rem;
+  text-decoration: none;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 2rem 100%);
-  cursor: pointer;
 }
 
-.profile-button {
+.profile-icon {
+  display: grid;
+  place-items: center;
   width: 2.5rem;
   height: 2.5rem;
   border-radius: 50%;
-  border: none;
   background: var(--accent-gradient);
   color: var(--gray);
-  cursor: pointer;
   font-size: x-large;
 }
 </style>
