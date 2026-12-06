@@ -9,6 +9,11 @@ if(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/api/auth') {
     require __DIR__ . '/auth.php';
 }
 
+if(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/api/saved') {
+    require __DIR__ . '/saved.php';
+    exit;
+}
+
 $userID = $_SESSION['user_id'] ?? null;
 
 $exactPrefs = ['fuel_type', 'transmission', 'drivetrain', 'papers', 'state'];

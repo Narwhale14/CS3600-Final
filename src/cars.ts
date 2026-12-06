@@ -101,3 +101,41 @@ export async function getCar(vin: string): Promise<Cars | null> {
 
   return res.json();
 }
+
+export async function getSavedCars(): Promise<Cars[]> {
+    const res = await fetch('/api/saved');
+
+    if (!res.ok) {
+        throw new Error(`Failed to fetch saved cars: ${res.status}`);
+    }
+
+    return res.json();
+}
+
+export async function saveCar(vin: string): Promise<void> {
+    const res = await fetch('/api/saved', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ vin })
+    });
+
+    if (!res.ok) {
+        throw new Error(`Failed to save car: ${res.status}`);
+    }
+}
+
+export async function unsaveCar(vin: string): Promise<void> {
+    const res = await fetch('/api/saved', {
+        method: 'DELETE',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ vin })
+    });
+
+    if (!res.ok) {
+        throw new Error(`Failed to unsave car: ${res.status}`);
+    }
+}

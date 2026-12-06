@@ -1,16 +1,71 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { getCar, type Cars } from '../cars';
+import { getCar, getSavedCars, saveCar, unsaveCar, type Cars } from '../cars';
+import { loggedIn } from '../auth';
 import { formatNumber } from '../utils';
 
 const route = useRoute();
 const listing = ref<Cars | null>(null);
 const saved = ref(false);
+const saving = ref(false);
+const saveError = ref('');
 
-watch(() => route.params.id, async (vin) => {
-  listing.value = await getCar(String(vin));
+watch([() => route.params.id, loggedIn], async ([vin, isLoggedIn], _, onCleanup) => {
+    let cancelled = false;
+    onCleanup(() => { cancelled = true; });
+
+    listing.value = null;
+    saved.value = false;
+    saveError.value = '';
+
+    try {
+        const car = await getCar(String(vin));
+        const savedCars = isLoggedIn ? await getSavedCars() : [];
+
+        if (!cancelled) {
+            listing.value = car;
+            saved.value = savedCars.some(car => car.vin === String(vin));
+        }
+    } catch (err) {
+        if (!cancelled) {
+            console.error(err);
+            saveError.value = 'Failed to load listing or saved status.';
+        }
+    }
 }, { immediate: true });
+
+async function toggleSaved() {
+    if (!listing.value || saving.value) return;
+
+    if (!loggedIn.value) {
+        saveError.value = 'Please log in to save vehicles.';
+        return;
+    }
+
+    const vin = listing.value.vin;
+    const wasSaved = saved.value;
+
+    saving.value = true;
+    saveError.value = '';
+
+    try {
+        if (wasSaved) {
+            await unsaveCar(vin);
+        } else {
+            await saveCar(vin);
+        }
+
+        if (listing.value?.vin === vin) {
+            saved.value = !wasSaved;
+        }
+    } catch (err) {
+        console.error(err);
+        saveError.value = 'Failed to update saved vehicle.';
+    } finally {
+        saving.value = false;
+    }
+}
 
 const listedDate = computed(() => {
   if(!listing.value) return '';
@@ -39,7 +94,8 @@ const listedMiles = computed(() => {
         <h2 style="margin-bottom: 0;">{{ listing.title }}</h2>
         <h3 style="margin-top: 0;">${{ formatNumber(Number(listing.listing_price)) }}</h3>
         <div class="list-age-location">Listed {{ listedDate }} in {{ listing.city }}, {{ listing.state }}</div>
-        <button class="save-button mdi" :class="saved ? 'mdi-bookmark' : 'mdi-bookmark-outline'" title="Save" @click="saved = !saved"></button>
+        <button class="save-button mdi" :class="saved ? 'mdi-bookmark' : 'mdi-bookmark-outline'" :title="saved ? 'Unsave vehicle' : 'Save vehicle'" :aria-label="saved ? 'Unsave vehicle' : 'Save vehicle'" :disabled="saving" @click="toggleSaved"> </button>
+        <p v-if="saveError">{{ saveError }}</p>
       </div>
 
       <hr/>
