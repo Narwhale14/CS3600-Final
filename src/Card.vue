@@ -6,7 +6,8 @@ const props = defineProps<{
   title: string,
   city: string,
   state: string,
-  image?: string
+  image?: string,
+  match?: number
 }>();
 </script>
 
@@ -14,7 +15,10 @@ const props = defineProps<{
   <div class="card">
     <img class="image" :src="image" loading="lazy"></img>
     <div class="info">
-      <span class="price">${{ formatNumber(price) }}</span>
+      <div class="shards">
+        <span class="price">${{ formatNumber(price) }}</span>
+        <span v-if="match !== undefined" class="match">Match: {{ formatNumber(match) }}</span>
+      </div>
       <span class="title">{{ title }}</span>
       <span class="location">{{ city }}, {{ state }}</span>
     </div>
@@ -28,6 +32,7 @@ const props = defineProps<{
   cursor: pointer;
   border: 5px solid var(--gray);
   border-radius: 0.5rem;
+  background-color: var(--beige);
 }
 
 .image {
@@ -60,15 +65,34 @@ const props = defineProps<{
   text-overflow: ellipsis;
 }
 
+.shards {
+  display: flex;
+  margin: -0.5rem -0.5rem 0;
+  font-size: 1.05rem;
+}
+
 .price {
-  align-self: flex-start;
-  margin: -0.5rem 0 0 -0.5rem;
+  flex-shrink: 0;
   padding: 0.1rem 1.25rem 0.1rem 0.5rem;
   font-weight: bold;
-  font-size: 1.05rem;
   color: var(--gray);
   background: var(--accent-gradient);
 
   clip-path: polygon(0 0, 100% 0, calc(100% - 0.75rem) 100%, 0 100%);
+}
+
+.match {
+  flex: 1;
+  min-width: 0;
+  margin-left: -0.5rem;
+  padding: 0.1rem 0.5rem 0.1rem 1.25rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: right;
+  color: var(--beige);
+  background: var(--gray);
+
+  clip-path: polygon(0.75rem 0, 100% 0, 100% 100%, 0 100%);
 }
 </style>

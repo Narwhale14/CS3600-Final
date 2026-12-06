@@ -11,31 +11,39 @@ if(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/api/auth') {
 
 $userID = $_SESSION['user_id'] ?? null;
 
+$preferenceScores = [
+    'min_price' => 'IF(c.listing_price >= p.min_price, 1, c.listing_price / p.min_price)',
+    'max_price' => 'IF(c.listing_price <= p.max_price, 1, p.max_price / c.listing_price)',
+    'min_year' => 'IF(c.year >= p.min_year, 1, 1 / (1 + p.min_year - c.year))',
+    'max_year' => 'IF(c.year <= p.max_year, 1, 1 / (1 + c.year - p.max_year))',
+    'make' => "c.make LIKE CONCAT('%', p.make, '%')",
+    'model' => "c.model LIKE CONCAT('%', p.model, '%')",
+    'body_type_id' => 'IF(c.body_type_id = p.body_type_id, 1, (b.parent_type_id = pb.parent_type_id) / 2)',
+    'fuel_type' => 'c.fuel_type = p.fuel_type',
+    'transmission' => 'c.transmission = p.transmission',
+    'drivetrain' => 'c.drivetrain = p.drivetrain',
+    'exterior_color' => "c.exterior_color LIKE CONCAT('%', p.exterior_color, '%')",
+    'interior_color' => "c.interior_color LIKE CONCAT('%', p.interior_color, '%')",
+    'max_mileage' => 'IF(c.mileage <= p.max_mileage, 1, p.max_mileage / c.mileage)',
+    'max_owners' => 'IF(c.owners <= p.max_owners, 1, 1 / (1 + c.owners - p.max_owners))',
+    'papers' => 'c.papers = p.papers',
+    'city' => "c.city LIKE CONCAT('%', p.city, '%')",
+    'state' => 'c.state = p.state'
+];
+
+$matched = implode(' + ', array_map(fn($score) => "IFNULL($score, 0)", $preferenceScores));
+$preferenceCount = implode(' + ', array_map(fn($column) => "(p.$column IS NOT NULL)", array_keys($preferenceScores)));
+
 // body_type is joined in by name since car only stores its id
 $select = "
-    SELECT c.*, b.type_name AS body_type,
-        IFNULL(c.listing_price >= p.min_price, 0) +
-        IFNULL(c.listing_price <= p.max_price, 0) +
-        IFNULL(c.year >= p.min_year, 0) +
-        IFNULL(c.year <= p.max_year, 0) +
-        IFNULL(c.make LIKE CONCAT('%', p.make, '%'), 0) +
-        IFNULL(c.model LIKE CONCAT('%', p.model, '%'), 0) +
-        IFNULL(c.body_type_id = p.body_type_id, 0) +
-        IFNULL(c.fuel_type = p.fuel_type, 0) +
-        IFNULL(c.transmission = p.transmission, 0) +
-        IFNULL(c.drivetrain = p.drivetrain, 0) +
-        IFNULL(c.exterior_color LIKE CONCAT('%', p.exterior_color, '%'), 0) +
-        IFNULL(c.interior_color LIKE CONCAT('%', p.interior_color, '%'), 0) +
-        IFNULL(c.mileage <= p.max_mileage, 0) +
-        IFNULL(c.owners <= p.max_owners, 0) +
-        IFNULL(c.papers = p.papers, 0) +
-        IFNULL(c.city LIKE CONCAT('%', p.city, '%'), 0) +
-        IFNULL(c.state = p.state, 0) AS match_score
+    SELECT c.*, b.type_name AS body_type, ($matched) / NULLIF($preferenceCount, 0) AS match_score
     FROM car c
     JOIN body_type b
       ON b.body_type_id = c.body_type_id
     LEFT JOIN preference p
       ON p.user_id = :userID
+    LEFT JOIN body_type pb
+      ON pb.body_type_id = p.body_type_id
 ";
 
 // GET /api/cars?vin=

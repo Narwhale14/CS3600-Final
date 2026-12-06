@@ -21,11 +21,12 @@ export interface Cars {
   transmission: typeof TRANSMISSIONS[number];
   drivetrain: typeof DRIVETRAINS[number];
   created_at: string;
+  match_score: string | null;
 }
 
 export const PAPERS = ['Clean', 'Rebuilt', 'Salvage', 'Flood', 'Lemon', 'Junk', 'Other', 'Unknown'] as const;
 export const STATUSES = ['Available', 'Sold', 'Pending'] as const;
-export const BODY_TYPES = ['Sedan', 'Hatchback', 'Coupe', 'Full-Size SUV', 'Mid-Size SUV', 'Compact SUV', 'Pickup', 'Heavy-Duty Pickup', 'Commercial Truck', 'Other', 'Unknown'] as const;
+export const BODY_TYPES = ['Sedan', 'Hatchback', 'Coupe', 'Full-Size SUV', 'Mid-Size SUV', 'Compact SUV', 'Pickup', 'Heavy-Duty Pickup', 'Commercial Truck'] as const;
 export const FUEL_TYPES = ['Diesel', 'Gas', 'Hybrid', 'EV', 'Other', 'Unknown'] as const;
 export const TRANSMISSIONS = ['Manual', 'Automatic', 'Other', 'Unknown'] as const;
 export const DRIVETRAINS = ['FWD', 'RWD', 'AWD', '4WD', 'Other', 'Unknown'] as const;

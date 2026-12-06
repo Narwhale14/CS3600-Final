@@ -87,7 +87,7 @@ watch(filters, (currentFilters, _, onCleanup) => {
 
       <template v-else>
         <RouterLink v-for="listing in loading || error ? [] : listings" :key="listing.vin" :to="`/listing/${listing.vin}`" class="link">
-          <Card :title="listing.title" :price="Number(listing.listing_price)" :city="listing.city" :state="listing.state" :image="listing.image_url ?? undefined"></Card>
+          <Card :title="listing.title" :price="Number(listing.listing_price)" :city="listing.city" :state="listing.state" :image="listing.image_url ?? undefined" :match="listing.match_score === null ? undefined : Number(listing.match_score)"></Card>
         </RouterLink>
       </template>
     </div>
@@ -110,9 +110,10 @@ watch(filters, (currentFilters, _, onCleanup) => {
   overflow-y: auto;
   padding: 1.5rem 2rem 2rem;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
   align-content: start;
   gap: 1.5rem 0.75rem;
+  background: url('/images/background.jpg') center / cover;
 }
 
 .search-bar {
