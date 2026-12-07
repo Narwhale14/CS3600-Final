@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { loggedIn } from './auth.ts';
+import { loggedIn, salesperson } from './auth.ts';
 
 const navItems = computed(() => [
   { label: 'Dealerships', to: '/dealerships' },
   ...(loggedIn.value ? [
     { label: 'Preferences', to: '/preferences' },
     { label: 'Saved', to: '/saved' },
-    { label: 'Purchases', to: '/purchases' }
+    salesperson.value ? { label: 'Listed', to: '/listed' } : { label: 'Purchases', to: '/purchases' }
   ] : [
     { label: 'Log In', to: '/login' },
     { label: 'Sign Up', to: '/signup' }

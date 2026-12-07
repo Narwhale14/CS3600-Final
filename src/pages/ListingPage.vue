@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { getCar, getSavedCars, saveCar, unsaveCar, getPurchasedCars, buyCar, returnCar, type Cars } from '../cars';
-import { loggedIn } from '../auth';
+import { loggedIn, salesperson, userID } from '../auth';
 import { formatNumber } from '../utils';
 
 const route = useRoute();
@@ -14,6 +14,7 @@ const saveError = ref('');
 const bought = ref(false);
 const buying = ref(false);
 const buyError = ref('');
+const ownListing = computed(() => listing.value?.salesperson_id === userID.value);
 
 watch([() => route.params.id, loggedIn], async ([vin, isLoggedIn], _, onCleanup) => {
     let cancelled = false;
@@ -28,7 +29,7 @@ watch([() => route.params.id, loggedIn], async ([vin, isLoggedIn], _, onCleanup)
     try {
         const car = await getCar(String(vin));
         const savedCars = isLoggedIn ? await getSavedCars() : [];
-        const purchasedCars = isLoggedIn ? await getPurchasedCars() : [];
+        const purchasedCars = isLoggedIn && !salesperson.value ? await getPurchasedCars() : [];
 
         if (!cancelled) {
             listing.value = car;
@@ -142,7 +143,8 @@ function close() {
       </div>
 
       <div class="actions">
-        <button class="buy-button" :class="{ bought }" @click="toggleBought">{{ bought ? 'Return' : 'Buy Now' }}</button>
+        <button v-if="salesperson" class="buy-button" :class="{ bought: ownListing }" :disabled="!ownListing">Take Down Listing</button>
+        <button v-else class="buy-button" :class="{ bought }" @click="toggleBought">{{ bought ? 'Return' : 'Buy Now' }}</button>
         <button class="save-button mdi" :class="saved ? 'mdi-bookmark' : 'mdi-bookmark-outline'" title="Save" @click="toggleSaved"></button>
       </div>
 
@@ -293,6 +295,13 @@ function close() {
   background-color: var(--accent-red);
   color: var(--gray);
   filter: none;
+}
+
+.buy-button:disabled {
+  background: color-mix(in oklab, var(--beige), var(--gray) 50%);
+  color: var(--gray);
+  filter: none;
+  cursor: not-allowed;
 }
 
 .list-age-location {

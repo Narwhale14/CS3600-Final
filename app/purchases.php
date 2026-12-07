@@ -8,6 +8,15 @@ if($userID === null) {
     exit;
 }
 
+$stmt = $db->prepare('SELECT 1 FROM salesperson WHERE user_id = :userID');
+$stmt->execute(['userID' => $userID]);
+
+if($stmt->fetchColumn()) {
+    http_response_code(403);
+    echo json_encode(['error' => 'Salespeople cannot make purchases']);
+    exit;
+}
+
 $method = $_SERVER['REQUEST_METHOD'];
 
 if($method === 'GET') {

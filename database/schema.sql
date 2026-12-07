@@ -11,8 +11,30 @@ CREATE TABLE `body_type` (
   CONSTRAINT `fk_body_type_parent` FOREIGN KEY (`parent_type_id`) REFERENCES `body_type` (`body_type_id`)
 ) ENGINE=InnoDB;
 
+CREATE TABLE `user` (
+  `user_id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `first_name` VARCHAR(50) NOT NULL,
+  `last_name` VARCHAR(50) NOT NULL,
+  `phone` VARCHAR(20) DEFAULT NULL,
+  `email` VARCHAR(100) DEFAULT NULL UNIQUE,
+  `password_hash` VARCHAR(255) DEFAULT NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE `dealership` (
+  `dealership_id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `name` VARCHAR(100) NOT NULL UNIQUE
+) ENGINE=InnoDB;
+
+CREATE TABLE `salesperson` (
+  `user_id` INT NOT NULL PRIMARY KEY,
+  `dealership_id` INT NOT NULL,
+  CONSTRAINT `fk_salesperson_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_salesperson_dealership` FOREIGN KEY (`dealership_id`) REFERENCES `dealership` (`dealership_id`)
+) ENGINE=InnoDB;
+
 CREATE TABLE `car` (
   `vin` CHAR(17) NOT NULL PRIMARY KEY,
+  `salesperson_id` INT NOT NULL,
   `make` VARCHAR(50) NOT NULL,
   `model` VARCHAR(50) NOT NULL,
   `year` SMALLINT UNSIGNED NOT NULL,
@@ -33,29 +55,9 @@ CREATE TABLE `car` (
   `interior_color` VARCHAR(50) NOT NULL,
   `drivetrain` ENUM('FWD','RWD','AWD','4WD','Other','Unknown') NOT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT `fk_car_salesperson` FOREIGN KEY (`salesperson_id`) REFERENCES `salesperson` (`user_id`),
   CONSTRAINT `fk_car_body_type` FOREIGN KEY (`body_type_id`) REFERENCES `body_type` (`body_type_id`),
   CONSTRAINT `chk_car_price` CHECK (`listing_price` >= 0)
-) ENGINE=InnoDB;
-
-CREATE TABLE `user` (
-  `user_id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  `first_name` VARCHAR(50) NOT NULL,
-  `last_name` VARCHAR(50) NOT NULL,
-  `phone` VARCHAR(20) DEFAULT NULL,
-  `email` VARCHAR(100) DEFAULT NULL UNIQUE,
-  `password_hash` VARCHAR(255) DEFAULT NULL
-) ENGINE=InnoDB;
-
-CREATE TABLE `dealership` (
-  `dealership_id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  `name` VARCHAR(100) NOT NULL UNIQUE
-) ENGINE=InnoDB;
-
-CREATE TABLE `salesperson` (
-  `user_id` INT NOT NULL PRIMARY KEY,
-  `dealership_id` INT NOT NULL,
-  CONSTRAINT `fk_salesperson_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_salesperson_dealership` FOREIGN KEY (`dealership_id`) REFERENCES `dealership` (`dealership_id`)
 ) ENGINE=InnoDB;
 
 CREATE TABLE `sale` (

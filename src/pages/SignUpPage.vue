@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { loggedIn, api, checkName, checkEmail, checkPassword, checkConfirmPassword } from '../auth.ts';
+import { getSession, api, checkName, checkEmail, checkPassword, checkConfirmPassword } from '../auth.ts';
 
 const route = useRoute();
 const router = useRouter();
@@ -29,7 +29,7 @@ async function submit() {
   errors.email = data.error ?? '';
   if(data.error) return;
 
-  loggedIn.value = true;
+  await getSession();
   router.push('/browse');
 }
 </script>

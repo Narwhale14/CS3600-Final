@@ -17,23 +17,23 @@ watch(loggedIn, async (isLoggedIn, _, onCleanup) => {
     error.value = '';
     loading.value = false;
 
-    if (!isLoggedIn) return;
+    if(!isLoggedIn) return;
 
     loading.value = true;
 
     try {
         const cars = await getPurchasedCars();
 
-        if (!cancelled) {
+        if(!cancelled) {
             listings.value = cars;
         }
-    } catch (err) {
-        if (!cancelled) {
+    } catch(err) {
+        if(!cancelled) {
             console.error(err);
             error.value = 'Failed to load purchased vehicles.';
         }
     } finally {
-        if (!cancelled) {
+        if(!cancelled) {
             loading.value = false;
         }
     }

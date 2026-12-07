@@ -2,7 +2,7 @@ export interface Cars {
   vin: string;
   title: string;
   description: string | null;
-  seller_id: number;
+  salesperson_id: number;
   make: string;
   model: string;
   year: number;

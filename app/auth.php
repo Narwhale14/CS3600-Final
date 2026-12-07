@@ -49,7 +49,7 @@ function login(PDO $db, array $data): array {
 }
 
 function getUser(PDO $db): array {
-    $stmt = $db->prepare('SELECT first_name AS firstName, last_name AS lastName, email FROM user WHERE user_id = ?');
+    $stmt = $db->prepare('SELECT first_name AS firstName, last_name AS lastName, email, name AS dealership FROM user LEFT JOIN salesperson USING (user_id) LEFT JOIN dealership USING (dealership_id) WHERE user_id = ?');
     $stmt->execute([requireLogin()]);
     return $stmt->fetch() ?: fail('User not found', 404);
 }
@@ -60,7 +60,8 @@ function editUser(PDO $db, array $data): array {
     $lastName = trim($data['lastName'] ?? '');
     $email = trim($data['email'] ?? '');
     $newPassword = $data['newPassword'] ?? '';
-    if(!validUser($firstName, $lastName, $email) || ($newPassword !== '' && strlen($newPassword) < 8)) fail('Invalid user information');
+    $dealership = trim($data['dealership'] ?? '');
+    if(!validUser($firstName, $lastName, $email) || ($newPassword !== '' && strlen($newPassword) < 8) || strlen($dealership) > 100) fail('Invalid user information');
 
     $hash = null;
     if($newPassword !== '') {
@@ -71,6 +72,11 @@ function editUser(PDO $db, array $data): array {
     }
 
     $db->prepare('UPDATE user SET first_name = ?, last_name = ?, email = ?, password_hash = COALESCE(?, password_hash) WHERE user_id = ?')->execute([$firstName, $lastName, $email, $hash, $userID]);
+
+    if($dealership !== '') {
+        $db->prepare('INSERT IGNORE INTO dealership (name) VALUES (?)')->execute([$dealership]);
+        $db->prepare('UPDATE salesperson SET dealership_id = (SELECT dealership_id FROM dealership WHERE name = ?) WHERE user_id = ?')->execute([$dealership, $userID]);
+    }
     return [];
 }
 
@@ -101,6 +107,12 @@ function savePreferences(PDO $db, array $data): array {
     return [];
 }
 
+function getSession(PDO $db): array {
+    $stmt = $db->prepare('SELECT 1 FROM salesperson WHERE user_id = ?');
+    $stmt->execute([$_SESSION['user_id'] ?? null]);
+    return ['loggedIn' => isset($_SESSION['user_id']), 'salesperson' => (bool) $stmt->fetchColumn(), 'userID' => $_SESSION['user_id'] ?? null];
+}
+
 function logout(): array {
     session_destroy();
     return [];
@@ -110,7 +122,7 @@ $data = json_decode(file_get_contents('php://input'), true) ?? [];
 
 try {
     echo json_encode(match($data['action'] ?? '') {
-        'getSession' => ['loggedIn' => isset($_SESSION['user_id'])],
+        'getSession' => getSession($db),
         'signup' => signup($db, $data),
         'login' => login($db, $data),
         'getUser' => getUser($db),

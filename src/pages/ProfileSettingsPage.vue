@@ -1,22 +1,23 @@
 <script setup lang="ts">
 import { reactive, ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { loggedIn, api, checkName, checkEmail, checkPassword, checkConfirmPassword } from '../auth.ts';
+import { getSession, salesperson, api, checkName, checkEmail, checkPassword, checkConfirmPassword } from '../auth.ts';
 
 const router = useRouter();
 
-let saved = { firstName: '', lastName: '', email: '' };
+let saved = { firstName: '', lastName: '', email: '', dealership: '' };
 
 const editing = ref(false);
 const firstName = ref('');
 const lastName = ref('');
 const email = ref('');
+const dealership = ref('');
 const currentPassword = ref('');
 const password = ref('');
 const confirmPassword = ref('');
 const error = ref('');
 
-const noErrors = () => ({ firstName: '', lastName: '', email: '', currentPassword: '', password: '', confirmPassword: '' });
+const noErrors = () => ({ firstName: '', lastName: '', email: '', dealership: '', currentPassword: '', password: '', confirmPassword: '' });
 const errors = reactive(noErrors());
 
 async function getUser() {
@@ -24,7 +25,7 @@ async function getUser() {
   error.value = data.error ?? '';
   if(data.error) return;
 
-  saved = data;
+  saved = { ...data, dealership: data.dealership ?? '' };
   stop();
 }
 
@@ -32,6 +33,7 @@ function stop() {
   firstName.value = saved.firstName;
   lastName.value = saved.lastName;
   email.value = saved.email;
+  dealership.value = saved.dealership;
   currentPassword.value = '';
   password.value = '';
   confirmPassword.value = '';
@@ -45,12 +47,13 @@ async function save() {
   errors.firstName = checkName(firstName.value, 'First name');
   errors.lastName = checkName(lastName.value, 'Last name');
   errors.email = checkEmail(email.value);
+  errors.dealership = salesperson.value && dealership.value.trim() === '' ? 'Dealership is required' : '';
   errors.currentPassword = password.value && !currentPassword.value ? 'Current password is required' : '';
   errors.password = password.value ? checkPassword(password.value) : '';
   errors.confirmPassword = password.value ? checkConfirmPassword(password.value, confirmPassword.value) : '';
   if(Object.values(errors).some(error => error)) return;
 
-  const user = { firstName: firstName.value.trim(), lastName: lastName.value.trim(), email: email.value.trim() };
+  const user = { firstName: firstName.value.trim(), lastName: lastName.value.trim(), email: email.value.trim(), dealership: dealership.value.trim() };
   const data = await api('editUser', { ...user, currentPassword: currentPassword.value, newPassword: password.value });
   error.value = data.error ?? '';
   if(data.error) return;
@@ -64,7 +67,7 @@ async function logout() {
   error.value = data.error ?? '';
   if(data.error) return;
 
-  loggedIn.value = false;
+  await getSession();
   router.push('/browse');
 }
 
@@ -89,6 +92,16 @@ onMounted(getUser);
             <input class="form-input" :class="{ invalid: errors.lastName }" v-model="lastName" :disabled="!editing" placeholder="Last Name" autocomplete="family-name"/>
             <p v-if="errors.lastName" class="error">{{ errors.lastName }}</p>
           </div>
+        </div>
+
+        <div v-if="salesperson" class="field">
+          <input class="form-input" :class="{ invalid: errors.dealership }" v-model="dealership" :disabled="!editing" list="dealerships" placeholder="Dealership" autocomplete="off"/>
+          <datalist id="dealerships">
+            <option value="WheelSteal Motors"></option>
+            <option value="Downtown Auto"></option>
+            <option value="Northside Cars"></option>
+          </datalist>
+          <p v-if="errors.dealership" class="error">{{ errors.dealership }}</p>
         </div>
 
         <div class="field">
