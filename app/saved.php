@@ -12,7 +12,7 @@ $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'GET') {
     $stmt = $db->prepare('
-        SELECT c.*, b.type_name AS body_type,
+        SELECT c.*, b.type_name AS body_type, s.saved_date,
                NULL AS match_score
         FROM saved s
         JOIN car c ON s.vin = c.vin

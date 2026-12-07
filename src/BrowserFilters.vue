@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { reactive, watch } from 'vue';
-import { BODY_TYPES, PAPERS, FUEL_TYPES, TRANSMISSIONS, DRIVETRAINS, STATUSES, type CarFilters } from './cars.ts';
+import { BODY_TYPES, PAPERS, FUEL_TYPES, TRANSMISSIONS, DRIVETRAINS, type CarFilters } from './cars.ts';
 import { formatNumber } from './utils.ts';
 
 const filters = defineModel<CarFilters>({ required: true });
@@ -10,7 +10,6 @@ const dropdowns = [
   { label: 'Fuel Type', key: 'fuelType', options: FUEL_TYPES },
   { label: 'Transmission', key: 'transmission', options: TRANSMISSIONS },
   { label: 'Drivetrain', key: 'drivetrain', options: DRIVETRAINS },
-  { label: 'Status', key: 'status', options: STATUSES },
   { label: 'Title', key: 'papers', options: PAPERS }
 ] as const;
 

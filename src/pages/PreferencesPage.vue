@@ -172,7 +172,7 @@ onMounted(getPreferences);
       </div>
 
       <div class="actions">
-        <button type="button" class="submit-button" @click="clear">Clear</button>
+        <button type="button" class="clear-button" @click="clear">Clear</button>
         <button class="submit-button" :disabled="!changed">Save</button>
       </div>
     </form>
@@ -228,12 +228,29 @@ onMounted(getPreferences);
 
 .actions {
   display: flex;
+  gap: 0.5rem;
   width: 20rem;
   max-width: 100%;
 }
 
 .actions .submit-button {
   flex: 1;
+}
+
+.clear-button {
+  flex: 1;
+  height: 2.5rem;
+  border: 2px solid var(--accent-red);
+  border-radius: 2px;
+  background: var(--gray);
+  color: var(--accent-red);
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.clear-button:hover {
+  background-color: var(--accent-red);
+  color: var(--gray);
 }
 
 .submit-button:disabled {

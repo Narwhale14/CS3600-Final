@@ -15,6 +15,7 @@ export interface Cars {
   state: string;
   body_type: typeof BODY_TYPES[number];
   image_url: string | null;
+  images?: string[];
   exterior_color: string;
   interior_color: string;
   fuel_type: typeof FUEL_TYPES[number];
@@ -24,8 +25,16 @@ export interface Cars {
   match_score: string | null;
 }
 
+export interface SavedCar extends Cars {
+  saved_date: string;
+}
+
+export interface PurchasedCar extends Cars {
+  purchase_date: string;
+}
+
 export const PAPERS = ['Clean', 'Rebuilt', 'Salvage', 'Flood', 'Lemon', 'Junk', 'Other', 'Unknown'] as const;
-export const STATUSES = ['Available', 'Sold', 'Pending'] as const;
+export const STATUSES = ['Available', 'Sold', 'Unlisted'] as const;
 export const BODY_TYPES = ['Sedan', 'Hatchback', 'Coupe', 'Full-Size SUV', 'Mid-Size SUV', 'Compact SUV', 'Pickup', 'Heavy-Duty Pickup', 'Commercial Truck'] as const;
 export const FUEL_TYPES = ['Diesel', 'Gas', 'Hybrid', 'EV', 'Other', 'Unknown'] as const;
 export const TRANSMISSIONS = ['Manual', 'Automatic', 'Other', 'Unknown'] as const;
@@ -45,7 +54,6 @@ export interface CarFilters {
   fuelType?: string;
   transmission?: string;
   drivetrain?: string;
-  status?: string;
   papers?: string;
   state?: string;
   city?: string;
@@ -53,7 +61,7 @@ export interface CarFilters {
   interiorColor?: string;
 }
 
-export type Preferences = Required<Omit<CarFilters, 'search' | 'status'>>;
+export type Preferences = Required<Omit<CarFilters, 'search'>>;
 
 export interface CarRelaxation {
   requested: string;
@@ -102,7 +110,7 @@ export async function getCar(vin: string): Promise<Cars | null> {
   return res.json();
 }
 
-export async function getSavedCars(): Promise<Cars[]> {
+export async function getSavedCars(): Promise<SavedCar[]> {
     const res = await fetch('/api/saved');
 
     if (!res.ok) {
@@ -140,7 +148,7 @@ export async function unsaveCar(vin: string): Promise<void> {
     }
 }
 
-export async function getPurchasedCars(): Promise<Cars[]> {
+export async function getPurchasedCars(): Promise<PurchasedCar[]> {
     const res = await fetch('/api/purchases');
 
     if(!res.ok) {
@@ -175,5 +183,40 @@ export async function returnCar(vin: string): Promise<void> {
 
     if(!res.ok) {
         throw new Error(`Failed to return car: ${res.status}`);
+    }
+}
+
+export async function getListedCars(): Promise<Cars[]> {
+    const res = await fetch('/api/listed');
+
+    if(!res.ok) {
+        throw new Error(`Failed to fetch listed cars: ${res.status}`);
+    }
+
+    return res.json();
+}
+
+export async function createListing(listing: FormData): Promise<void> {
+    const res = await fetch('/api/listed', {
+        method: 'POST',
+        body: listing
+    });
+
+    if(!res.ok) {
+        throw new Error(`Failed to create listing: ${res.status}`);
+    }
+}
+
+export async function setListingPublished(vin: string, published: boolean): Promise<void> {
+    const res = await fetch('/api/listed', {
+        method: 'PATCH',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ vin, published })
+    });
+
+    if(!res.ok) {
+        throw new Error(`Failed to update listing: ${res.status}`);
     }
 }

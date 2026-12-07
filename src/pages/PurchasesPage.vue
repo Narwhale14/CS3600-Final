@@ -2,10 +2,11 @@
 
 import { ref, watch } from 'vue';
 import Card from '../Card.vue';
-import { getPurchasedCars, type Cars } from '../cars';
+import { getPurchasedCars, type PurchasedCar } from '../cars';
 import { loggedIn } from '../auth';
+import { formatDate } from '../utils';
 
-const listings = ref<Cars[]>([]);
+const listings = ref<PurchasedCar[]>([]);
 const loading = ref(false);
 const error = ref('');
 
@@ -79,7 +80,8 @@ watch(loggedIn, async (isLoggedIn, _, onCleanup) => {
                         :price="Number(listing.listing_price)"
                         :city="listing.city"
                         :state="listing.state"
-                        :image="listing.image_url ?? undefined">
+                        :image="listing.image_url ?? undefined"
+                        :tag="`Owned ${formatDate(listing.purchase_date)}`">
                     </Card>
 
                 </RouterLink>

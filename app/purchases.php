@@ -21,7 +21,7 @@ $method = $_SERVER['REQUEST_METHOD'];
 
 if($method === 'GET') {
     $stmt = $db->prepare('
-        SELECT c.*, b.type_name AS body_type, NULL AS match_score
+        SELECT c.*, b.type_name AS body_type, NULL AS match_score, p.purchase_date
         FROM purchase p
         JOIN car c
           ON c.vin = p.vin
@@ -46,8 +46,17 @@ if(!is_string($vin) || strlen($vin) !== 17) {
 }
 
 if($method === 'POST') {
-    $stmt = $db->prepare('INSERT INTO purchase (user_id, vin) VALUES (:userID, :vin)');
+    $stmt = $db->prepare("INSERT INTO purchase (user_id, vin) SELECT :userID, vin FROM car WHERE vin = :vin AND status = 'Available'");
     $stmt->execute(['userID' => $userID, 'vin' => $vin]);
+
+    if(!$stmt->rowCount()) {
+        http_response_code(409);
+        echo json_encode(['error' => 'Car is not available']);
+        exit;
+    }
+
+    $stmt = $db->prepare("UPDATE car SET status = 'Sold' WHERE vin = :vin");
+    $stmt->execute(['vin' => $vin]);
 
     echo json_encode(['success' => true]);
     exit;
@@ -60,6 +69,11 @@ if($method === 'DELETE') {
           AND vin = :vin
     ');
     $stmt->execute(['userID' => $userID, 'vin' => $vin]);
+
+    if($stmt->rowCount()) {
+        $stmt = $db->prepare("UPDATE car SET status = 'Available' WHERE vin = :vin");
+        $stmt->execute(['vin' => $vin]);
+    }
 
     echo json_encode(['success' => true]);
     exit;

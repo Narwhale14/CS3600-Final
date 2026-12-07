@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { getCar, getSavedCars, saveCar, unsaveCar, getPurchasedCars, buyCar, returnCar, type Cars } from '../cars';
+import { getCar, getSavedCars, saveCar, unsaveCar, getPurchasedCars, buyCar, returnCar, setListingPublished, type Cars } from '../cars';
 import { loggedIn, salesperson, userID } from '../auth';
 import { formatNumber } from '../utils';
 
@@ -14,13 +14,16 @@ const saveError = ref('');
 const bought = ref(false);
 const buying = ref(false);
 const buyError = ref('');
-const ownListing = computed(() => listing.value?.salesperson_id === userID.value);
+const canPublish = computed(() => listing.value?.salesperson_id === userID.value && listing.value?.status !== 'Sold');
+const images = computed(() => listing.value?.images ?? []);
+const imageIndex = ref(0);
 
 watch([() => route.params.id, loggedIn], async ([vin, isLoggedIn], _, onCleanup) => {
     let cancelled = false;
     onCleanup(() => { cancelled = true; });
 
     listing.value = null;
+    imageIndex.value = 0;
     saved.value = false;
     bought.value = false;
     saveError.value = '';
@@ -99,12 +102,26 @@ async function toggleBought() {
 
         if(listing.value?.vin === vin) {
             bought.value = !wasBought;
+            listing.value.status = wasBought ? 'Available' : 'Sold';
         }
     } catch(err) {
         console.error(err);
         buyError.value = 'Failed to update purchase.';
     } finally {
         buying.value = false;
+    }
+}
+
+async function togglePublished() {
+    if(!listing.value) return;
+
+    const published = listing.value.status === 'Unlisted';
+
+    try {
+        await setListingPublished(listing.value.vin, published);
+        listing.value.status = published ? 'Available' : 'Unlisted';
+    } catch(err) {
+        console.error(err);
     }
 }
 
@@ -127,12 +144,22 @@ function close() {
 <template>
   <div v-if="listing" class="listing">
     <div class="image-panel">
-      <img class="backdrop" :src="listing.image_url ?? undefined"/>
-      <img class="photo" :src="listing.image_url ?? undefined" :alt="listing.title"/>
+      <img class="backdrop" :src="images[imageIndex]"/>
+      <img class="photo" :src="images[imageIndex]" :alt="listing.title"/>
 
       <button class="close-button" aria-label="Close" @click="close">
         <span class="mdi mdi-close"></span>
       </button>
+
+      <template v-if="images.length > 1">
+        <button class="gallery-button previous" aria-label="Previous image" @click="imageIndex = (imageIndex + images.length - 1) % images.length">
+          <span class="mdi mdi-chevron-left"></span>
+        </button>
+        <button class="gallery-button next" aria-label="Next image" @click="imageIndex = (imageIndex + 1) % images.length">
+          <span class="mdi mdi-chevron-right"></span>
+        </button>
+        <span class="gallery-count">{{ imageIndex + 1 }} / {{ images.length }}</span>
+      </template>
     </div>
 
     <div class="details-panel">
@@ -143,8 +170,8 @@ function close() {
       </div>
 
       <div class="actions">
-        <button v-if="salesperson" class="buy-button" :class="{ bought: ownListing }" :disabled="!ownListing">Take Down Listing</button>
-        <button v-else class="buy-button" :class="{ bought }" @click="toggleBought">{{ bought ? 'Return' : 'Buy Now' }}</button>
+        <button v-if="salesperson" class="buy-button" :class="{ bought: canPublish && listing.status === 'Available' }" :disabled="!canPublish" @click="togglePublished">{{ listing.status === 'Unlisted' ? 'Publish Listing' : 'Unpublish Listing' }}</button>
+        <button v-else class="buy-button" :class="{ bought }" :disabled="!bought && listing.status !== 'Available'" @click="toggleBought">{{ bought ? 'Return' : 'Buy Now' }}</button>
         <button class="save-button mdi" :class="saved ? 'mdi-bookmark' : 'mdi-bookmark-outline'" title="Save" @click="toggleSaved"></button>
       </div>
 
@@ -216,10 +243,8 @@ function close() {
   height: 100%;
 }
 
-.close-button {
+.close-button, .gallery-button {
   position: absolute;
-  top: 1rem;
-  left: 1rem;
   z-index: 1;
 
   display: flex;
@@ -235,8 +260,37 @@ function close() {
   cursor: pointer;
 }
 
-.close-button:hover {
+.close-button:hover, .gallery-button:hover {
   background-color: rgba(0, 0, 0, 0.3);
+}
+
+.close-button {
+  top: 1rem;
+  left: 1rem;
+}
+
+.gallery-button {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.previous {
+  left: 1rem;
+}
+
+.next {
+  right: 1rem;
+}
+
+.gallery-count {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.25rem 0.75rem;
+  border-radius: 1rem;
+  background-color: rgba(0, 0, 0, 0.5);
+  color: white;
 }
 
 .actions {

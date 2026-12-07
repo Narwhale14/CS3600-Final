@@ -40,7 +40,7 @@ CREATE TABLE `car` (
   `year` SMALLINT UNSIGNED NOT NULL,
   `mileage` INT UNSIGNED NOT NULL,
   `listing_price` DECIMAL(10,2) NOT NULL,
-  `status` ENUM('Available','Sold','Pending') NOT NULL DEFAULT 'Available',
+  `status` ENUM('Available','Sold','Unlisted') NOT NULL DEFAULT 'Available',
   `city` VARCHAR(100) NOT NULL,
   `state` CHAR(2) NOT NULL,
   `body_type_id` INT NOT NULL,
@@ -58,6 +58,13 @@ CREATE TABLE `car` (
   CONSTRAINT `fk_car_salesperson` FOREIGN KEY (`salesperson_id`) REFERENCES `salesperson` (`user_id`),
   CONSTRAINT `fk_car_body_type` FOREIGN KEY (`body_type_id`) REFERENCES `body_type` (`body_type_id`),
   CONSTRAINT `chk_car_price` CHECK (`listing_price` >= 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE `car_image` (
+  `image_id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `vin` CHAR(17) NOT NULL,
+  `image_url` VARCHAR(500) NOT NULL,
+  CONSTRAINT `fk_car_image_car` FOREIGN KEY (`vin`) REFERENCES `car` (`vin`) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE `sale` (

@@ -3,6 +3,7 @@ import Card from '../Card.vue';
 import BrowserFilters from '../BrowserFilters.vue';
 import { ref, watch } from 'vue';
 import { getCars, type Cars, type CarFilters, type CarRelaxation } from '../cars.ts';
+import { formatNumber } from '../utils.ts';
 
 const listings = ref<Cars[]>([]);
 const filters = ref<CarFilters>({});
@@ -84,7 +85,7 @@ watch(filters, (currentFilters, _, onCleanup) => {
 
       <template v-else>
         <RouterLink v-for="listing in loading || error ? [] : listings" :key="listing.vin" :to="`/listing/${listing.vin}`" class="link">
-          <Card :title="listing.title" :price="Number(listing.listing_price)" :city="listing.city" :state="listing.state" :image="listing.image_url ?? undefined" :match="listing.match_score === null ? undefined : Number(listing.match_score)"></Card>
+          <Card :title="listing.title" :price="Number(listing.listing_price)" :city="listing.city" :state="listing.state" :image="listing.image_url ?? undefined" :tag="listing.match_score === null ? undefined : `Match: ${formatNumber(Number(listing.match_score))}`"></Card>
         </RouterLink>
       </template>
     </div>

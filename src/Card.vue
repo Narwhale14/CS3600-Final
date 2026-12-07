@@ -7,7 +7,7 @@ const props = defineProps<{
   city: string,
   state: string,
   image?: string,
-  match?: number
+  tag?: string
 }>();
 </script>
 
@@ -17,7 +17,7 @@ const props = defineProps<{
     <div class="info">
       <div class="shards">
         <span class="price">${{ formatNumber(price) }}</span>
-        <span v-if="match !== undefined" class="match">Match: {{ formatNumber(match) }}</span>
+        <span v-if="tag" class="tag">{{ tag }}</span>
       </div>
       <span class="title">{{ title }}</span>
       <span class="location">{{ city }}, {{ state }}</span>
@@ -81,7 +81,7 @@ const props = defineProps<{
   clip-path: polygon(0 0, 100% 0, calc(100% - 0.75rem) 100%, 0 100%);
 }
 
-.match {
+.tag {
   flex: 1;
   min-width: 0;
   margin-left: -0.5rem;

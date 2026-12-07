@@ -19,6 +19,11 @@ if(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/api/purchases') {
     exit;
 }
 
+if(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/api/listed') {
+    require __DIR__ . '/listed.php';
+    exit;
+}
+
 $userID = $_SESSION['user_id'] ?? null;
 
 $exactPrefs = ['fuel_type', 'transmission', 'drivetrain', 'papers', 'state'];
@@ -68,13 +73,20 @@ $select = "
 if(isset($_GET['vin'])) {
     $stmt = $db->prepare("$select WHERE c.vin = :vin");
     $stmt->execute(['vin' => $_GET['vin'], 'userID' => $userID]);
+    $car = $stmt->fetch();
 
-    echo json_encode($stmt->fetch() ?: null);
+    if($car) {
+        $stmt = $db->prepare('SELECT image_url FROM car_image WHERE vin = :vin ORDER BY image_id');
+        $stmt->execute(['vin' => $car['vin']]);
+        $car['images'] = [$car['image_url'], ...$stmt->fetchAll(PDO::FETCH_COLUMN)];
+    }
+
+    echo json_encode($car ?: null);
     exit;
 }
 
 // GET /api/cars
-$where = [];
+$where = ["c.status = 'Available'"];
 $params = ['userID' => $userID];
 
 $textFilters = [
@@ -107,7 +119,6 @@ $dropdownFilters = [
     'fuelType' => 'c.fuel_type',
     'transmission' => 'c.transmission',
     'drivetrain' => 'c.drivetrain',
-    'status' => 'c.status',
     'papers' => 'c.papers'
 ];
 
