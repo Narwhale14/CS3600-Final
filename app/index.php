@@ -14,6 +14,11 @@ if(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/api/saved') {
     exit;
 }
 
+if(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/api/purchases') {
+    require __DIR__ . '/purchases.php';
+    exit;
+}
+
 $userID = $_SESSION['user_id'] ?? null;
 
 $exactPrefs = ['fuel_type', 'transmission', 'drivetrain', 'papers', 'state'];

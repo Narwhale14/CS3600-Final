@@ -80,6 +80,14 @@ CREATE TABLE `saved` (
   CONSTRAINT `fk_saved_car` FOREIGN KEY (`vin`) REFERENCES `car` (`vin`) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE `purchase` (
+  `user_id` INT NOT NULL,
+  `vin` CHAR(17) NOT NULL PRIMARY KEY,
+  `purchase_date` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT `fk_purchase_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_purchase_car` FOREIGN KEY (`vin`) REFERENCES `car` (`vin`) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE `preference` (
   `user_id` INT NOT NULL PRIMARY KEY,
   `min_price` INT UNSIGNED DEFAULT NULL,

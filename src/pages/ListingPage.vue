@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { getCar, getSavedCars, saveCar, unsaveCar, type Cars } from '../cars';
+import { getCar, getSavedCars, saveCar, unsaveCar, getPurchasedCars, buyCar, returnCar, type Cars } from '../cars';
 import { loggedIn } from '../auth';
 import { formatNumber } from '../utils';
 
@@ -12,6 +12,8 @@ const saved = ref(false);
 const saving = ref(false);
 const saveError = ref('');
 const bought = ref(false);
+const buying = ref(false);
+const buyError = ref('');
 
 watch([() => route.params.id, loggedIn], async ([vin, isLoggedIn], _, onCleanup) => {
     let cancelled = false;
@@ -19,15 +21,19 @@ watch([() => route.params.id, loggedIn], async ([vin, isLoggedIn], _, onCleanup)
 
     listing.value = null;
     saved.value = false;
+    bought.value = false;
     saveError.value = '';
+    buyError.value = '';
 
     try {
         const car = await getCar(String(vin));
         const savedCars = isLoggedIn ? await getSavedCars() : [];
+        const purchasedCars = isLoggedIn ? await getPurchasedCars() : [];
 
         if (!cancelled) {
             listing.value = car;
             saved.value = savedCars.some(car => car.vin === String(vin));
+            bought.value = purchasedCars.some(car => car.vin === String(vin));
         }
     } catch (err) {
         if (!cancelled) {
@@ -69,6 +75,38 @@ async function toggleSaved() {
     }
 }
 
+async function toggleBought() {
+    if(!listing.value || buying.value) return;
+
+    if(!loggedIn.value) {
+        buyError.value = 'Please log in to buy vehicles.';
+        return;
+    }
+
+    const vin = listing.value.vin;
+    const wasBought = bought.value;
+
+    buying.value = true;
+    buyError.value = '';
+
+    try {
+        if(wasBought) {
+            await returnCar(vin);
+        } else {
+            await buyCar(vin);
+        }
+
+        if(listing.value?.vin === vin) {
+            bought.value = !wasBought;
+        }
+    } catch(err) {
+        console.error(err);
+        buyError.value = 'Failed to update purchase.';
+    } finally {
+        buying.value = false;
+    }
+}
+
 const listedDate = computed(() => {
   if(!listing.value) return '';
   return new Date(listing.value.created_at.replace(' ', 'T')).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' });
@@ -104,7 +142,7 @@ function close() {
       </div>
 
       <div class="actions">
-        <button class="buy-button" :class="{ bought }" @click="bought = !bought">{{ bought ? 'Return' : 'Buy Now' }}</button>
+        <button class="buy-button" :class="{ bought }" @click="toggleBought">{{ bought ? 'Return' : 'Buy Now' }}</button>
         <button class="save-button mdi" :class="saved ? 'mdi-bookmark' : 'mdi-bookmark-outline'" title="Save" @click="toggleSaved"></button>
       </div>
 
