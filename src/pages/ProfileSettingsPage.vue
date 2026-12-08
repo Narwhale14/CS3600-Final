@@ -2,6 +2,7 @@
 import { reactive, ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { getSession, salesperson, api, checkName, checkEmail, checkPassword, checkConfirmPassword } from '../auth.ts';
+import { getDealerships, type Dealership } from '../cars.ts';
 
 const router = useRouter();
 
@@ -12,6 +13,8 @@ const firstName = ref('');
 const lastName = ref('');
 const email = ref('');
 const dealership = ref('');
+const dealerships = ref<Dealership[]>([]);
+getDealerships().then(result => dealerships.value = result).catch(console.error);
 const currentPassword = ref('');
 const password = ref('');
 const confirmPassword = ref('');
@@ -60,6 +63,7 @@ async function save() {
 
   saved = user;
   stop();
+  await getSession();
 }
 
 async function logout() {
@@ -97,9 +101,7 @@ onMounted(getUser);
         <div v-if="salesperson" class="field">
           <input class="form-input" :class="{ invalid: errors.dealership }" v-model="dealership" :disabled="!editing" list="dealerships" placeholder="Dealership" autocomplete="off"/>
           <datalist id="dealerships">
-            <option value="WheelSteal Motors"></option>
-            <option value="Downtown Auto"></option>
-            <option value="Northside Cars"></option>
+            <option v-for="option in dealerships" :key="option.dealership_id" :value="option.name"></option>
           </datalist>
           <p v-if="errors.dealership" class="error">{{ errors.dealership }}</p>
         </div>

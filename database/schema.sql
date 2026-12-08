@@ -22,7 +22,9 @@ CREATE TABLE `user` (
 
 CREATE TABLE `dealership` (
   `dealership_id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  `name` VARCHAR(100) NOT NULL UNIQUE
+  `name` VARCHAR(100) NOT NULL UNIQUE,
+  `city` VARCHAR(100) DEFAULT NULL,
+  `state` CHAR(2) DEFAULT NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE `salesperson` (

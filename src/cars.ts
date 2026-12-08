@@ -16,6 +16,7 @@ export interface Cars {
   body_type: typeof BODY_TYPES[number];
   image_url: string | null;
   images?: string[];
+  dealership?: string;
   exterior_color: string;
   interior_color: string;
   fuel_type: typeof FUEL_TYPES[number];
@@ -59,9 +60,19 @@ export interface CarFilters {
   city?: string;
   exteriorColor?: string;
   interiorColor?: string;
+  dealership?: string;
 }
 
-export type Preferences = Required<Omit<CarFilters, 'search'>>;
+export type Preferences = Required<Omit<CarFilters, 'search' | 'dealership'>>;
+
+export interface Dealership {
+  dealership_id: number;
+  name: string;
+  location: string;
+  listings: number;
+  sold: number;
+  salespeople: number;
+}
 
 export interface CarRelaxation {
   requested: string;
@@ -219,4 +230,14 @@ export async function setListingPublished(vin: string, published: boolean): Prom
     if(!res.ok) {
         throw new Error(`Failed to update listing: ${res.status}`);
     }
+}
+
+export async function getDealerships(): Promise<Dealership[]> {
+    const res = await fetch('/api/dealerships');
+
+    if(!res.ok) {
+        throw new Error(`Failed to fetch dealerships: ${res.status}`);
+    }
+
+    return res.json();
 }

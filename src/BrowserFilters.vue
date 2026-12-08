@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue';
-import { BODY_TYPES, PAPERS, FUEL_TYPES, TRANSMISSIONS, DRIVETRAINS, type CarFilters } from './cars.ts';
+import { reactive, ref, watch } from 'vue';
+import { BODY_TYPES, PAPERS, FUEL_TYPES, TRANSMISSIONS, DRIVETRAINS, getDealerships, type CarFilters, type Dealership } from './cars.ts';
 import { formatNumber } from './utils.ts';
 
 const filters = defineModel<CarFilters>({ required: true });
+
+const dealerships = ref<Dealership[]>([]);
+getDealerships().then(result => dealerships.value = result).catch(console.error);
 
 const dropdowns = [
   { label: 'Body Style', key: 'bodyType', options: BODY_TYPES },
@@ -99,6 +102,14 @@ function clearFilters() {
         <input type="range" :min="year.min" :max="year.max" step="1" :value="year.high" @input="setHigh(year, $event)">
       </div>
     </div>
+
+    <label>
+      Dealership
+      <input v-model="filters.dealership" list="dealership-options">
+      <datalist id="dealership-options">
+        <option v-for="dealership in dealerships" :key="dealership.dealership_id" :value="dealership.name"></option>
+      </datalist>
+    </label>
 
     <label>
       Make

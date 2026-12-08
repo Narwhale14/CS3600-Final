@@ -108,9 +108,10 @@ function savePreferences(PDO $db, array $data): array {
 }
 
 function getSession(PDO $db): array {
-    $stmt = $db->prepare('SELECT 1 FROM salesperson WHERE user_id = ?');
+    $stmt = $db->prepare('SELECT name FROM salesperson JOIN dealership USING (dealership_id) WHERE user_id = ?');
     $stmt->execute([$_SESSION['user_id'] ?? null]);
-    return ['loggedIn' => isset($_SESSION['user_id']), 'salesperson' => (bool) $stmt->fetchColumn(), 'userID' => $_SESSION['user_id'] ?? null];
+    $dealership = $stmt->fetchColumn() ?: null;
+    return ['loggedIn' => isset($_SESSION['user_id']), 'salesperson' => $dealership !== null, 'dealership' => $dealership];
 }
 
 function logout(): array {

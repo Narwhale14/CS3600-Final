@@ -2,6 +2,7 @@
 import { computed, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { getSession, api, checkName, checkEmail, checkPassword, checkConfirmPassword } from '../auth.ts';
+import { getDealerships, type Dealership } from '../cars.ts';
 
 const route = useRoute();
 const router = useRouter();
@@ -14,6 +15,8 @@ const email = ref('');
 const password = ref('');
 const confirmPassword = ref('');
 const dealership = ref('');
+const dealerships = ref<Dealership[]>([]);
+getDealerships().then(result => dealerships.value = result).catch(console.error);
 const errors = reactive({ firstName: '', lastName: '', email: '', password: '', confirmPassword: '', dealership: '' });
 
 async function submit() {
@@ -55,9 +58,7 @@ async function submit() {
         <div v-if="salesperson" class="field">
           <input class="form-input" :class="{ invalid: errors.dealership }" v-model="dealership" list="dealerships" placeholder="Dealership" autocomplete="off"/>
           <datalist id="dealerships">
-            <option value="WheelSteal Motors"></option>
-            <option value="Downtown Auto"></option>
-            <option value="Northside Cars"></option>
+            <option v-for="option in dealerships" :key="option.dealership_id" :value="option.name"></option>
           </datalist>
           <p v-if="errors.dealership" class="error">{{ errors.dealership }}</p>
         </div>

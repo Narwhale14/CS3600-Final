@@ -24,6 +24,11 @@ if(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/api/listed') {
     exit;
 }
 
+if(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/api/dealerships') {
+    require __DIR__ . '/dealerships.php';
+    exit;
+}
+
 $userID = $_SESSION['user_id'] ?? null;
 
 $exactPrefs = ['fuel_type', 'transmission', 'drivetrain', 'papers', 'state'];
@@ -59,10 +64,14 @@ $preferenceCount = implode(' + ', array_map(fn($column) => "(p.$column IS NOT NU
 
 // body_type is joined in by name since car only stores its id
 $select = "
-    SELECT c.*, b.type_name AS body_type, ($matched) / NULLIF($preferenceCount, 0) AS match_score
+    SELECT c.*, b.type_name AS body_type, d.name AS dealership, ($matched) / NULLIF($preferenceCount, 0) AS match_score
     FROM car c
     JOIN body_type b
       ON b.body_type_id = c.body_type_id
+    JOIN salesperson s
+      ON s.user_id = c.salesperson_id
+    JOIN dealership d
+      ON d.dealership_id = s.dealership_id
     LEFT JOIN preference p
       ON p.user_id = :userID
     LEFT JOIN body_type pb
@@ -93,6 +102,7 @@ $textFilters = [
     'make' => 'c.make',
     'model' => 'c.model',
     'city' => 'c.city',
+    'dealership' => 'd.name',
     'exteriorColor' => 'c.exterior_color',
     'interiorColor' => 'c.interior_color'
 ];

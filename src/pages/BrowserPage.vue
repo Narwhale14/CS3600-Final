@@ -2,11 +2,13 @@
 import Card from '../Card.vue';
 import BrowserFilters from '../BrowserFilters.vue';
 import { ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { getCars, type Cars, type CarFilters, type CarRelaxation } from '../cars.ts';
 import { formatNumber } from '../utils.ts';
 
+const route = useRoute();
 const listings = ref<Cars[]>([]);
-const filters = ref<CarFilters>({});
+const filters = ref<CarFilters>({ dealership: route.query.dealership as string | undefined });
 const relaxation = ref<CarRelaxation | null>(null);
 const loading = ref(false);
 const error = ref('');

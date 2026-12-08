@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { getCar, getSavedCars, saveCar, unsaveCar, getPurchasedCars, buyCar, returnCar, setListingPublished, type Cars } from '../cars';
-import { loggedIn, salesperson, userID } from '../auth';
+import { loggedIn, salesperson, dealership } from '../auth';
 import { formatNumber } from '../utils';
 
 const route = useRoute();
@@ -14,7 +14,7 @@ const saveError = ref('');
 const bought = ref(false);
 const buying = ref(false);
 const buyError = ref('');
-const canPublish = computed(() => listing.value?.salesperson_id === userID.value && listing.value?.status !== 'Sold');
+const canPublish = computed(() => listing.value?.dealership === dealership.value && listing.value?.status !== 'Sold');
 const images = computed(() => listing.value?.images ?? []);
 const imageIndex = ref(0);
 
@@ -166,7 +166,7 @@ function close() {
       <div class="summary">
         <h2 style="margin-bottom: 0;">{{ listing.title }}</h2>
         <h3 style="margin-top: 0;">${{ formatNumber(Number(listing.listing_price)) }}</h3>
-        <div class="list-age-location">Listed {{ listedDate }} in {{ listing.city }}, {{ listing.state }}</div>
+        <div class="list-age-location">Listed {{ listedDate }} by {{ listing.dealership }} in {{ listing.city }}, {{ listing.state }}</div>
       </div>
 
       <div class="actions">

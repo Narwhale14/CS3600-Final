@@ -2,7 +2,7 @@ import { ref } from 'vue';
 
 export const loggedIn = ref(false);
 export const salesperson = ref(false);
-export const userID = ref<number | null>(null);
+export const dealership = ref<string | null>(null);
 
 export async function api(action: string, body: object = {}) {
   try {
@@ -17,7 +17,7 @@ export async function getSession() {
   const data = await api('getSession');
   loggedIn.value = data.loggedIn ?? false;
   salesperson.value = data.salesperson ?? false;
-  userID.value = data.userID ?? null;
+  dealership.value = data.dealership ?? null;
 }
 
 export function checkName(name: string, label: string) {

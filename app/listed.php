@@ -25,7 +25,11 @@ if($method === 'GET') {
         FROM car c
         JOIN body_type b
           ON b.body_type_id = c.body_type_id
-        WHERE c.salesperson_id = :userID
+        JOIN salesperson s
+          ON s.user_id = c.salesperson_id
+        JOIN salesperson me
+          ON me.dealership_id = s.dealership_id
+        WHERE me.user_id = :userID
         ORDER BY c.created_at DESC
     ');
     $stmt->execute(['userID' => $userID]);
@@ -94,10 +98,15 @@ if($method === 'PATCH') {
     $data = json_decode(file_get_contents('php://input'), true);
 
     $stmt = $db->prepare("
-        UPDATE car SET status = :status
-        WHERE vin = :vin
-          AND salesperson_id = :userID
-          AND status <> 'Sold'
+        UPDATE car c
+        JOIN salesperson s
+          ON s.user_id = c.salesperson_id
+        JOIN salesperson me
+          ON me.dealership_id = s.dealership_id
+        SET c.status = :status
+        WHERE c.vin = :vin
+          AND me.user_id = :userID
+          AND c.status <> 'Sold'
     ");
     $stmt->execute(['status' => ($data['published'] ?? false) ? 'Available' : 'Unlisted', 'vin' => $data['vin'] ?? null, 'userID' => $userID]);
 

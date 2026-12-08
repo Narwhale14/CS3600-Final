@@ -67,7 +67,7 @@ watch(loggedIn, async (isLoggedIn, _, onCleanup) => {
             </p>
 
             <p v-else-if="listings.length === 0">
-                You haven't listed any vehicles yet.
+                Your dealership has no listings.
             </p>
 
             <template v-else>
