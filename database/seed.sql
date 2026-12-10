@@ -103,12 +103,12 @@ INSERT INTO `car` (`vin`,`make`,`model`,`year`,`mileage`,`listing_price`,`status
 ('DEMO0000000000020','Subaru','Outback',2019,68000,19995.00,'Sold','Pullman','WA',9,'/images/outback.jpg','Blue','Gas','Automatic','2019 Subaru Outback Premium','Versatile all-wheel drive vehicle with roof rails.',2,'Clean','Gray','AWD','2026-11-03 00:00:00',4),
 ('DEMO0000000000021','Chevrolet','Colorado',2022,31000,29995.00,'Sold','Lewiston','ID',11,'/images/colorado.jpg','Black','Gas','Automatic','2022 Chevrolet Colorado Z71','Midsize pickup with off-road package and towing equipment.',1,'Clean','Black','4WD','2026-11-04 00:00:00',5);
 
-INSERT INTO `sale` (`sale_id`,`vin`,`customer_id`,`salesperson_id`,`sale_price`,`sale_date`) VALUES
-(1,'DEMO0000000000001',1,2,22500.00,'2026-10-31'),
-(2,'DEMO0000000000018',1,2,21000.00,'2026-11-15'),
-(3,'DEMO0000000000019',1,3,25000.00,'2026-11-21'),
-(4,'DEMO0000000000020',1,4,19250.00,'2026-11-28'),
-(5,'DEMO0000000000021',1,5,29000.00,'2026-12-07');
+INSERT INTO `purchase` (`user_id`,`vin`,`purchase_date`) VALUES
+(1,'DEMO0000000000001','2026-10-31 00:00:00'),
+(1,'DEMO0000000000018','2026-11-15 00:00:00'),
+(1,'DEMO0000000000019','2026-11-21 00:00:00'),
+(1,'DEMO0000000000020','2026-11-28 00:00:00'),
+(1,'DEMO0000000000021','2026-12-07 00:00:00');
 
 -- No saved favorites are seeded: customers can save cars after login.
 -- password_hash is NULL for imported demo customers. Registration/login must

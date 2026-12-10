@@ -69,19 +69,6 @@ CREATE TABLE `car_image` (
   CONSTRAINT `fk_car_image_car` FOREIGN KEY (`vin`) REFERENCES `car` (`vin`) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE `sale` (
-  `sale_id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  `vin` CHAR(17) NOT NULL UNIQUE,
-  `customer_id` INT NOT NULL,
-  `salesperson_id` INT NOT NULL,
-  `sale_price` DECIMAL(10,2) NOT NULL,
-  `sale_date` DATE NOT NULL,
-  CONSTRAINT `fk_sale_car` FOREIGN KEY (`vin`) REFERENCES `car` (`vin`),
-  CONSTRAINT `fk_sale_customer` FOREIGN KEY (`customer_id`) REFERENCES `user` (`user_id`),
-  CONSTRAINT `fk_sale_salesperson` FOREIGN KEY (`salesperson_id`) REFERENCES `salesperson` (`user_id`),
-  CONSTRAINT `chk_sale_price` CHECK (`sale_price` >= 0)
-) ENGINE=InnoDB;
-
 CREATE TABLE `saved` (
   `user_id` INT NOT NULL,
   `vin` CHAR(17) NOT NULL,
