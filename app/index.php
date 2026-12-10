@@ -194,70 +194,189 @@ function shownTypes(array $cars): array {
     return array_values(array_unique(array_column($cars, 'body_type')));
 }
 
-$bodyType = (isset($_GET['bodyType']) && is_string($_GET['bodyType'])) ? trim($_GET['bodyType']) : '';
+function searchByBodyType(PDO $db, string $select, array $where, array $params, string $bodyType): array {
+    if($bodyType === '') {
+        return [searchCars($db, $select, $where, $params), null];
+    }
 
-if($bodyType === '') {
-    $cars = searchCars($db, $select, $where, $params);
-    respond($cars);
-}
+    $stmt = $db->prepare('SELECT body_type_id, parent_type_id FROM body_type WHERE type_name = :name');
+    $stmt->execute(['name' => $bodyType]);
+    $selected = $stmt->fetch(PDO::FETCH_ASSOC);
 
-$stmt = $db->prepare('SELECT body_type_id, parent_type_id FROM body_type WHERE type_name = :name');
-$stmt->execute(['name' => $bodyType]);
-$selected = $stmt->fetch(PDO::FETCH_ASSOC);
+    if(!$selected) {
+        return [[], null];
+    }
 
-if(!$selected) {
-    respond([]);
-}
+    $selectedId = (int) $selected['body_type_id'];
+    $parentId = $selected['parent_type_id'];
 
-$selectedId = (int) $selected['body_type_id'];
-$parentId = $selected['parent_type_id'];
+    // Exact body type
+    $cars = searchCars($db, $select, $where, $params, [$selectedId]);
 
-// Exact body type
-$cars = searchCars($db, $select, $where, $params, [$selectedId]);
-if(!empty($cars)) {
-    respond($cars);
-}
+    if(!empty($cars)) {
+        return [$cars, null];
+    }
 
-// Sibling body types
-$siblingIds = [];
-if($parentId !== null) {
-    $stmt = $db->prepare('
-        SELECT body_type_id
-        FROM body_type
-        WHERE parent_type_id = :parent
-          AND body_type_id <> :selected
+    // Sibling body types
+    $siblingIds = [];
+
+    if($parentId !== null) {
+        $stmt = $db->prepare('
+            SELECT body_type_id
+            FROM body_type
+            WHERE parent_type_id = :parent
+              AND body_type_id <> :selected
+        ');
+
+        $stmt->execute(['parent' => $parentId, 'selected' => $selectedId]);
+
+        $siblingIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    if(!empty($siblingIds)) {
+        $cars = searchCars($db, $select, $where, $params, $siblingIds);
+
+        if(!empty($cars)) {
+            return [$cars, [
+                'requested' => $bodyType,
+                'level' => 'siblings',
+                'shownTypes' => shownTypes($cars)
+            ]];
+        }
+    }
+
+    // Other body types
+    $stmt = $db->query('
+        SELECT b.body_type_id
+        FROM body_type b
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM body_type child
+            WHERE child.parent_type_id = b.body_type_id
+        )
     ');
 
-    $stmt->execute([ 'parent' => $parentId, 'selected' => $selectedId ]);
+    $leafIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    $excludedIds = array_merge([$selectedId], $siblingIds);
+    $otherIds = array_values(array_diff($leafIds, $excludedIds));
 
-    $siblingIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    $cars = searchCars($db, $select, $where, $params, $otherIds);
+
+    if(!empty($cars)) {
+        return [$cars, [
+            'requested' => $bodyType,
+            'level' => 'root',
+            'shownTypes' => shownTypes($cars)
+        ]];
+    }
+
+    return [[], null];
 }
 
-if(!empty($siblingIds)) {
-    $cars = searchCars( $db, $select, $where, $params, $siblingIds);
-    if(!empty($cars)) {
-        respond($cars, [ 'requested' => $bodyType, 'level' => 'siblings', 'shownTypes' => shownTypes($cars)]);
+function drivetrainAlternative(string $drivetrain): ?string {
+    return match($drivetrain) {
+        'AWD' => '4WD',
+        '4WD' => 'AWD',
+        default => null
+    };
+}
+
+function searchWithTAH(PDO $db, string $select, array $where, array $params, string $bodyType): array {
+    [$cars, $bodyRelaxation] = searchByBodyType($db, $select, $where, $params, $bodyType);
+
+    $relaxation = [];
+
+    if(empty($cars)) {
+        $drivetrain = $params['drivetrain'] ?? '';
+        $alternative = drivetrainAlternative($drivetrain);
+
+        if($alternative !== null) {
+            $params['drivetrain'] = $alternative;
+
+            [$cars, $bodyRelaxation] = searchByBodyType($db, $select, $where, $params, $bodyType);
+
+            if(!empty($cars)) {
+                $relaxation['drivetrain'] = [
+                    'requested' => $drivetrain,
+                    'shown' => $alternative
+                ];
+            }
+        }
+    }
+
+    if($bodyRelaxation !== null) {
+        $relaxation['bodyType'] = $bodyRelaxation;
+    }
+
+    return [$cars, $relaxation];
+}
+
+$bodyType = (isset($_GET['bodyType']) && is_string($_GET['bodyType'])) ? trim($_GET['bodyType']) : '';
+
+[$cars, $relaxation] = searchWithTAH($db, $select, $where, $params, $bodyType);
+
+if(empty($cars)) {
+    $rules = [
+        'minPrice' => ['listing_price', 'price', 0.10],
+        'maxPrice' => ['listing_price', 'price', 0.10],
+        'maxMileage' => ['mileage', 'mileage', 0.10],
+        'minYear' => ['year', 'year', null],
+        'maxYear' => ['year', 'year', null]
+    ];
+
+    $expandedParams = $params;
+    $activeRules = [];
+
+    foreach($rules as $key => [$column, $label, $percent]) {
+        if(!isset($params[$key])) continue;
+
+        $limit = (float) $params[$key];
+        $tolerance = $percent === null ? 2 : $limit * $percent;
+
+        if($tolerance <= 0) continue;
+
+        $isMin = str_starts_with($key, 'min');
+
+        $expandedParams[$key] = $isMin
+            ? max(0, $limit - $tolerance)
+            : $limit + $tolerance;
+
+        $activeRules[] = [$column, $label, $limit, $tolerance, $isMin];
+    }
+
+    if(!empty($activeRules)) {
+        [$cars, $relaxation] = searchWithTAH($db, $select, $where, $expandedParams, $bodyType);
+
+        $distances = [];
+        $violated = [];
+
+        foreach($cars as $car) {
+            $distance = 0;
+
+            foreach($activeRules as [$column, $label, $limit, $tolerance, $isMin]) {
+                $value = (float) $car[$column];
+
+                $difference = max(0, $isMin
+                    ? $limit - $value
+                    : $value - $limit);
+
+                if($difference > 0) {
+                    $violated[$label] = true;
+                    $distance += $difference / $tolerance;
+                }
+            }
+
+            $distances[$car['vin']] = $distance;
+        }
+
+        usort($cars, fn($a, $b) =>
+            $distances[$a['vin']] <=> $distances[$b['vin']]
+        );
+
+        if(!empty($violated)) {
+            $relaxation['numeric'] = array_keys($violated);
+        }
     }
 }
 
-// Other body types
-$stmt = $db->query('
-    SELECT b.body_type_id
-    FROM body_type b
-    WHERE NOT EXISTS (
-        SELECT 1
-        FROM body_type child
-        WHERE child.parent_type_id = b.body_type_id
-    )
-');
-
-$leafIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
-$excludedIds = array_merge([$selectedId], $siblingIds);
-$otherIds = array_values(array_diff($leafIds, $excludedIds));
-$cars = searchCars($db, $select, $where, $params, $otherIds);
-
-if(!empty($cars)) {
-    respond($cars, ['requested' => $bodyType, 'level' => 'root', 'shownTypes' => shownTypes($cars)]);
-}
-
-respond([]);
+respond($cars, empty($cars) || empty($relaxation) ? null : $relaxation);

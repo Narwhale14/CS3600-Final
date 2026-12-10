@@ -75,9 +75,16 @@ export interface Dealership {
 }
 
 export interface CarRelaxation {
-  requested: string;
-  level: 'siblings' | 'root';
-  shownTypes: string[];
+  bodyType?: {
+    requested: string;
+    level: 'siblings' | 'root';
+    shownTypes: string[];
+  };
+  drivetrain?: {
+    requested: string;
+    shown: string;
+  };
+  numeric?: ('price' | 'mileage' | 'year')[];
 }
 
 export interface CarSearchResult {

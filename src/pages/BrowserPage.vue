@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Card from '../Card.vue';
 import BrowserFilters from '../BrowserFilters.vue';
-import { ref, watch } from 'vue';
+import { ref, watch, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { getCars, type Cars, type CarFilters, type CarRelaxation } from '../cars.ts';
 import { formatNumber } from '../utils.ts';
@@ -10,10 +10,61 @@ const route = useRoute();
 const listings = ref<Cars[]>([]);
 const filters = ref<CarFilters>({ dealership: route.query.dealership as string | undefined });
 const relaxation = ref<CarRelaxation | null>(null);
+
+const relaxationLabels = computed(() => {
+  const labels: string[] = [];
+
+  if (relaxation.value?.bodyType) {
+    labels.push('body types');
+  }
+
+  if (relaxation.value?.drivetrain) {
+    labels.push('drivetrains');
+  }
+
+  if (relaxation.value?.numeric?.includes('price')) {
+    labels.push('prices');
+  }
+
+  if (relaxation.value?.numeric?.includes('mileage')) {
+    labels.push('mileage');
+  }
+
+  if (relaxation.value?.numeric?.includes('year')) {
+    labels.push('model years');
+  }
+
+  if (labels.length <= 1) {
+    return labels.join('');
+  }
+
+  if (labels.length === 2) {
+    return labels.join(' and ');
+  }
+
+  return labels.slice(0, -1).join(', ') + ', and ' + labels[labels.length - 1];
+});
+
 const loading = ref(false);
 const error = ref('');
 
-watch(filters, (currentFilters, _, onCleanup) => {
+const refreshKey = ref(0);
+
+watch(
+  [() => route.path, () => route.query.dealership],
+  ([path, dealership], [previousPath]) => {
+    if (path !== '/browse') return;
+
+    if (typeof dealership === 'string' &&
+        (previousPath === '/dealerships' || previousPath === '/browse')) {
+      filters.value.dealership = dealership;
+    }
+
+    refreshKey.value++;
+  }
+);
+
+watch([filters, refreshKey], ([currentFilters], _, onCleanup) => {
     const controller = new AbortController();
     const selectedFilters = { ...currentFilters };
 
@@ -63,19 +114,8 @@ watch(filters, (currentFilters, _, onCleanup) => {
       </label>
     </div>
 
-    <div v-if="!loading && !error && relaxation" class="relaxation-notice">
-      <strong>No {{ relaxation.requested }} listings matched.</strong>
-
-      <span v-if="relaxation.level === 'siblings'">
-        Showing related body types:
-        {{ relaxation.shownTypes.join(', ') }}.
-      </span>
-
-      <span v-else>
-        No matching vehicles were found in the same category.
-        Showing alternatives from other body-type categories:
-        {{ relaxation.shownTypes.join(', ') }}.
-      </span>
+    <div v-if="!loading && !error && relaxationLabels" class="relaxation-notice">
+      Results: Showcasing similar {{ relaxationLabels }} outside of your requested filters.
     </div>
 
     <div class="container">
@@ -144,13 +184,9 @@ watch(filters, (currentFilters, _, onCleanup) => {
 }
 
 .relaxation-notice {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  padding: 1rem 1.5rem;
-  margin: 1rem 2rem 0;
-  border: 1px solid var(--beige);
-  border-radius: 4px;
-  color: var(--beige);
+  color: #c46a00;
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin: 1rem 2rem;
 }
 </style>
