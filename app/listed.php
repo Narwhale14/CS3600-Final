@@ -114,5 +114,31 @@ if($method === 'PATCH') {
     exit;
 }
 
+if($method === 'DELETE') {
+    $data = json_decode(file_get_contents('php://input'), true);
+
+    $stmt = $db->prepare("
+        DELETE c
+        FROM car c
+        JOIN salesperson s
+          ON s.user_id = c.salesperson_id
+        JOIN salesperson me
+          ON me.dealership_id = s.dealership_id
+        WHERE c.vin = :vin
+          AND me.user_id = :userID
+          AND c.status = 'Unlisted'
+    ");
+    $stmt->execute(['vin' => $data['vin'] ?? null, 'userID' => $userID]);
+
+    if(!$stmt->rowCount()) {
+        http_response_code(409);
+        echo json_encode(['error' => 'Listing cannot be taken down']);
+        exit;
+    }
+
+    echo json_encode(['success' => true]);
+    exit;
+}
+
 http_response_code(405);
 echo json_encode(['error' => 'Method not allowed']);

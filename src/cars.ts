@@ -239,6 +239,20 @@ export async function setListingPublished(vin: string, published: boolean): Prom
     }
 }
 
+export async function takeDownListing(vin: string): Promise<void> {
+    const res = await fetch('/api/listed', {
+        method: 'DELETE',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ vin })
+    });
+
+    if(!res.ok) {
+        throw new Error(`Failed to take down listing: ${res.status}`);
+    }
+}
+
 export async function getDealerships(): Promise<Dealership[]> {
     const res = await fetch('/api/dealerships');
 

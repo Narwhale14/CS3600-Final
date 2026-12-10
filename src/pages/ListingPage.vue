@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { getCar, getSavedCars, saveCar, unsaveCar, getPurchasedCars, buyCar, returnCar, setListingPublished, type Cars } from '../cars';
+import { getCar, getSavedCars, saveCar, unsaveCar, getPurchasedCars, buyCar, returnCar, setListingPublished, takeDownListing, type Cars } from '../cars';
 import { loggedIn, salesperson, dealership } from '../auth';
 import { formatNumber } from '../utils';
 
@@ -15,6 +15,8 @@ const bought = ref(false);
 const buying = ref(false);
 const buyError = ref('');
 const canPublish = computed(() => listing.value?.dealership === dealership.value && listing.value?.status !== 'Sold');
+const canTakeDown = computed(() => salesperson.value && listing.value?.dealership === dealership.value && listing.value?.status === 'Unlisted');
+const confirmingTakeDown = ref(false);
 const images = computed(() => listing.value?.images ?? []);
 const imageIndex = ref(0);
 
@@ -26,6 +28,7 @@ watch([() => route.params.id, loggedIn], async ([vin, isLoggedIn], _, onCleanup)
     imageIndex.value = 0;
     saved.value = false;
     bought.value = false;
+    confirmingTakeDown.value = false;
     saveError.value = '';
     buyError.value = '';
 
@@ -120,6 +123,23 @@ async function togglePublished() {
     try {
         await setListingPublished(listing.value.vin, published);
         listing.value.status = published ? 'Available' : 'Unlisted';
+        confirmingTakeDown.value = false;
+    } catch(err) {
+        console.error(err);
+    }
+}
+
+async function takeDown() {
+    if(!listing.value) return;
+
+    if(!confirmingTakeDown.value) {
+        confirmingTakeDown.value = true;
+        return;
+    }
+
+    try {
+        await takeDownListing(listing.value.vin);
+        router.replace('/listed');
     } catch(err) {
         console.error(err);
     }
@@ -233,6 +253,8 @@ function close() {
         <h3>Seller's description</h3>
         <p>{{ listing.description }}</p>
       </div>
+
+      <button v-if="canTakeDown" class="take-down-button" :class="{ confirming: confirmingTakeDown }" @click="takeDown">{{ confirmingTakeDown ? 'Confirm' : 'Take Down' }}</button>
     </div>
   </div>
 </template>
@@ -362,6 +384,23 @@ function close() {
   color: var(--gray);
   filter: none;
   cursor: not-allowed;
+}
+
+.take-down-button {
+  width: 100%;
+  height: 2.5rem;
+  margin-top: 1rem;
+  border: 2px solid var(--accent-red);
+  border-radius: 2px;
+  background-color: var(--gray);
+  color: var(--accent-red);
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.take-down-button.confirming {
+  background-color: var(--accent-red);
+  color: var(--gray);
 }
 
 .list-age-location {
