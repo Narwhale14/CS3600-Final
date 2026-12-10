@@ -7,7 +7,11 @@ import Header from './Header.vue'
     <Header></Header>
 
     <div class="main-page">
-      <RouterView/>
+     <RouterView v-slot="{ Component }">
+      <KeepAlive include="BrowserPage">
+        <component :is="Component" />
+      </KeepAlive>
+     </RouterView>
     </div>
   </div>
 </template>
