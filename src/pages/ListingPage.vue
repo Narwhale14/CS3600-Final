@@ -171,8 +171,8 @@ function close() {
 
       <div class="actions">
         <button v-if="salesperson" class="buy-button" :class="{ bought: canPublish && listing.status === 'Available' }" :disabled="!canPublish" @click="togglePublished">{{ listing.status === 'Sold' ? 'Listing Bought' : listing.status === 'Unlisted' ? 'Publish Listing' : 'Unpublish Listing' }}</button>
-        <button v-else class="buy-button" :class="{ bought }" :disabled="!bought && listing.status !== 'Available'" @click="toggleBought">{{ bought ? 'Return' : 'Buy Now' }}</button>
-        <button class="save-button mdi" :class="saved ? 'mdi-bookmark' : 'mdi-bookmark-outline'" title="Save" @click="toggleSaved"></button>
+        <button v-else class="buy-button" :class="{ bought }" :disabled="!loggedIn || (!bought && listing.status !== 'Available')" @click="toggleBought">{{ !loggedIn ? 'Log In to Purchase' : bought ? 'Return' : 'Buy Now' }}</button>
+        <button class="save-button mdi" :class="saved ? 'mdi-bookmark' : 'mdi-bookmark-outline'" title="Save" :disabled="!loggedIn" @click="toggleSaved"></button>
       </div>
 
       <hr/>
@@ -315,6 +315,12 @@ function close() {
 
 .save-button:hover {
   background-color: color-mix(in oklab, var(--gray), white 10%);
+}
+
+.save-button:disabled {
+  background-color: color-mix(in oklab, var(--beige), var(--gray) 50%);
+  color: var(--gray);
+  cursor: not-allowed;
 }
 
 .save-button.mdi-bookmark::before {

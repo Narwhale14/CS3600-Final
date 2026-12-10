@@ -10,19 +10,37 @@ INSERT INTO `user` (`user_id`,`first_name`,`last_name`,`phone`,`email`) VALUES
 (2,'Elvis','Presley','208-555-0102','elvis.presley@test.com'),
 (3,'Johnny','Cash','509-555-0103','johnny.cash@test.com'),
 (4,'Freddie','Mercury','509-555-0104','freddie.mercury@test.com'),
-(5,'David','Bowie','208-555-0105','david.bowie@test.com');
+(5,'David','Bowie','208-555-0105','david.bowie@test.com'),
+(6,'Stevie','Nicks','208-555-0106','stevie.nicks@test.com'),
+(7,'Jimi','Hendrix','509-555-0107','jimi.hendrix@test.com'),
+(8,'Janis','Joplin','509-555-0108','janis.joplin@test.com'),
+(9,'Roy','Orbison','208-555-0109','roy.orbison@test.com'),
+(10,'Aretha','Franklin','208-555-0110','aretha.franklin@test.com'),
+(11,'Buddy','Holly','208-555-0111','buddy.holly@test.com'),
+(12,'Otis','Redding','509-555-0112','otis.redding@test.com'),
+(13,'Patsy','Cline','509-555-0113','patsy.cline@test.com');
 
 INSERT INTO `dealership` (`dealership_id`,`name`,`city`,`state`) VALUES
 (1,'Cars4Days','Moscow','ID'),
 (2,'Downtown Auto','Spokane','WA'),
 (3,'Palouse Motors','Pullman','WA'),
-(4,'Clearwater Auto Group','Lewiston','ID');
+(4,'Clearwater Auto Group','Lewiston','ID'),
+(5,'Lakeside Exotics','Coeur d''Alene','ID'),
+(6,'Touge Imports','Spokane Valley','WA');
 
 INSERT INTO `salesperson` (`user_id`,`dealership_id`) VALUES
 (2,1),
 (3,2),
 (4,3),
-(5,4);
+(5,4),
+(6,1),
+(7,2),
+(8,3),
+(9,4),
+(10,5),
+(11,5),
+(12,6),
+(13,6);
 
 INSERT INTO `car` (`vin`,`make`,`model`,`year`,`mileage`,`listing_price`,`status`,`city`,`state`,`body_type_id`,`image_url`,`exterior_color`,`fuel_type`,`transmission`,`title`,`description`,`owners`,`papers`,`interior_color`,`drivetrain`,`created_at`,`salesperson_id`) VALUES
 ('D8FD4F95CD58111F1','Honda','Civic',2022,28500,24500.00,'Available','Moscow','ID',5,'/images/civic.jpg','Blue','Gas','Automatic','2022 Honda Civic - Clean, Low Miles','One owner, no accidents. Regular oil changes and new tires last spring. Great on gas.',1,'Clean','Black','FWD','2026-10-31 00:00:00',2),
@@ -39,10 +57,12 @@ INSERT INTO `car` (`vin`,`make`,`model`,`year`,`mileage`,`listing_price`,`status
 -- Available vehicles: Cars4Days
 ('DEMO0000000000002','Hyundai','Elantra',2023,18500,22495.00,'Available','Moscow','ID',5,'/images/elantra.jpg','White','Gas','Automatic','2023 Hyundai Elantra SEL','Fuel-efficient commuter with modern safety features and low mileage.',1,'Clean','Black','FWD','2026-12-01 00:00:00',2),
 ('DEMO0000000000003','BMW','330i',2021,42000,28995.00,'Available','Moscow','ID',5,'/images/bmw330i.jpg','Black','Gas','Automatic','2021 BMW 330i xDrive','Luxury sport sedan with heated seats and all-wheel drive.',2,'Clean','Black','AWD','2026-12-02 00:00:00',2),
+('DEMO0000000000022','Honda','Accord',2003,162000,5995.00,'Available','Moscow','ID',7,'/images/2003_accord_ex.jpeg','Red','Gas','Automatic','2003 Honda Accord EX Coupe','Dependable two-door commuter with a sunroof and alloy wheels. New brakes and tires this fall.',3,'Clean','Gray','FWD','2026-12-08 00:00:00',6),
 
 -- Available vehicles: Downtown Auto
 ('DEMO0000000000004','Mazda','Mazda3',2022,27500,23995.00,'Available','Spokane','WA',5,'/images/mazda3.jpg','Red','Gas','Automatic','2022 Mazda3 Preferred','Comfortable sedan with premium interior and excellent handling.',1,'Clean','Black','FWD','2026-12-01 00:00:00',3),
 ('DEMO0000000000005','Dodge','Challenger',2020,48000,31995.00,'Available','Spokane','WA',7,'/images/challenger.jpg','Black','Gas','Automatic','2020 Dodge Challenger R/T','V8 muscle car with spacious interior and strong performance.',2,'Clean','Black','RWD','2026-12-03 00:00:00',3),
+('DEMO0000000000023','BMW','325i',2005,138000,6995.00,'Available','Spokane','WA',5,'/images/2005_bmw_325i.jpg','Silver','Gas','Automatic','2005 BMW 325i Sport Sedan','Smooth inline-six with sport package wheels. Cooling system recently replaced, service records included.',3,'Clean','Gray','RWD','2026-12-08 00:00:00',7),
 
 -- Available vehicles: Palouse Motors
 ('DEMO0000000000006','Subaru','WRX',2020,52000,24995.00,'Available','Pullman','WA',5,'/images/wrx.jpg','Blue','Gas','Manual','2020 Subaru WRX Premium','Turbocharged sport sedan with a six-speed manual transmission.',2,'Clean','Black','AWD','2026-12-01 00:00:00',4),
@@ -59,6 +79,18 @@ INSERT INTO `car` (`vin`,`make`,`model`,`year`,`mileage`,`listing_price`,`status
 ('DEMO0000000000015','Mazda','CX-5',2023,19500,27995.00,'Available','Lewiston','ID',10,'/images/cx5.jpg','Red','Gas','Automatic','2023 Mazda CX-5 Preferred','Compact crossover with a premium interior and responsive handling.',1,'Clean','Black','AWD','2026-12-04 00:00:00',5),
 ('DEMO0000000000016','RAM','1500',2021,55000,32995.00,'Available','Lewiston','ID',11,'/images/ram1500.jpg','Black','Gas','Automatic','2021 RAM 1500 Big Horn','Crew cab pickup with towing package and comfortable interior.',2,'Clean','Gray','4WD','2026-12-05 00:00:00',5),
 ('DEMO0000000000017','Isuzu','NPR',2019,98500,34995.00,'Available','Lewiston','ID',13,'/images/isuzu_npr.jpg','White','Diesel','Automatic','2019 Isuzu NPR HD Box Truck','Commercial box truck suitable for deliveries and business operations.',2,'Clean','Gray','RWD','2026-12-06 00:00:00',5),
+
+-- Available vehicles: Lakeside Exotics
+('DEMO0000000000024','Audi','R8',2023,3200,229995.00,'Available','Coeur d''Alene','ID',7,'/images/audi_r8_gt.jpeg','Black','Gas','Automatic','2023 Audi R8 V10 GT RWD','Limited-production V10 with carbon aero, satin black finish, and red accents. Garage kept and never tracked.',1,'Clean','Black','RWD','2026-12-07 00:00:00',10),
+('DEMO0000000000025','Chevrolet','Corvette',2026,650,259995.00,'Available','Coeur d''Alene','ID',7,'/images/corvette_zr1x_2026.jpeg','Black','Hybrid','Automatic','2026 Chevrolet Corvette ZR1X','Twin-turbo V8 paired with an electric front axle for over 1,200 horsepower. Carbon aero package, delivery miles only.',1,'Clean','Black','AWD','2026-12-09 00:00:00',11),
+('DEMO0000000000026','Porsche','944',1982,121000,16995.00,'Available','Coeur d''Alene','ID',7,'/images/porsche_944_1981.jpeg','Red','Gas','Manual','1982 Porsche 944','First model year 944 with the original five-speed manual. Timing belt and water pump recently done.',4,'Clean','Black','RWD','2026-12-08 00:00:00',10),
+
+-- Available vehicles: Touge Imports
+('DEMO0000000000027','Toyota','Supra',1982,148000,17995.00,'Available','Spokane Valley','WA',7,'/images/1982_supra_mk2.jpg','White','Gas','Manual','1982 Toyota Celica Supra Mk2','Second-generation Supra with the inline-six, pop-up headlights, and a five-speed manual. Original alloys and sunroof.',4,'Clean','Burgundy','RWD','2026-12-07 00:00:00',12),
+('DEMO0000000000028','Honda','NSX',1997,61000,174995.00,'Available','Spokane Valley','WA',7,'/images/1997_na2_nsx_type_s.jpeg','Red','Gas','Manual','1997 Honda NSX Type S (NA2)','Right-hand drive Japanese-market Type S with the 3.2L V6 and six-speed manual. Full aero kit, GT wing, Recaro seats, and big brakes.',3,'Clean','Black','RWD','2026-12-08 00:00:00',13),
+('DEMO0000000000029','Honda','Civic',1999,87000,44995.00,'Available','Spokane Valley','WA',6,'/images/1999_civic_type_r.jpeg','Yellow','Gas','Manual','1999 Honda Civic Type R (EK9)','Right-hand drive EK9 with red Recaro seats and white aftermarket wheels. High-revving B16B and a limited-slip differential.',3,'Clean','Red','FWD','2026-12-08 00:00:00',12),
+('DEMO0000000000030','Nissan','Skyline',1999,68000,214995.00,'Available','Spokane Valley','WA',7,'/images/1999_skyline_gtr_r34.jpeg','Blue','Gas','Manual','1999 Nissan Skyline GT-R (R34)','Bayside Blue R34 legally imported under the 25-year rule with a US title. Twin-turbo RB26, six-speed manual, aftermarket exhaust and wheels.',3,'Clean','Black','AWD','2026-12-09 00:00:00',13),
+('DEMO0000000000031','Mitsubishi','3000GT',1992,89000,21995.00,'Available','Spokane Valley','WA',7,'/images/mitsubishi_3000gt_vr4_1992.jpg','Red','Gas','Manual','1992 Mitsubishi 3000GT VR-4','Twin-turbo V6 with all-wheel drive and active aero. Five-speed manual with a recent timing belt service.',3,'Clean','Gray','AWD','2026-12-09 00:00:00',12),
 
 -- Historical sold vehicles
 ('DEMO0000000000018','Honda','Accord',2020,48000,21995.00,'Sold','Moscow','ID',5,'/images/accord.jpg','Silver','Gas','Automatic','2020 Honda Accord Sport','Reliable midsize sedan with a comfortable interior.',2,'Clean','Black','FWD','2026-11-01 00:00:00',2),
