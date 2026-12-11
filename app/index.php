@@ -29,42 +29,60 @@ if(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/api/dealerships') {
     exit;
 }
 
-$userID = $_SESSION['user_id'] ?? null;
-
-$exactPrefs = ['fuel_type', 'transmission', 'drivetrain', 'papers', 'state'];
-$containsPrefs = ['make', 'model', 'exterior_color', 'interior_color', 'city'];
-$rangePrefs = [
-    'min_price' => ['listing_price', 'p.min_price'],
-    'max_price' => ['listing_price', 'p.max_price'],
-    'max_mileage' => ['mileage', 'p.max_mileage'],
-    'min_year' => ['year', 1],
-    'max_year' => ['year', 1],
-    'max_owners' => ['owners', 1]
+$searchScores = [
+    'dealership' => "d.name LIKE CONCAT('%', :dealership, '%')", // 1 if dealership name contains it, else 0
+    'make' => "c.make LIKE CONCAT('%', :make, '%')", // 1 if make contains it, else 0
+    'model' => "c.model LIKE CONCAT('%', :model, '%')", // 1 if model contains it, else 0
+    'city' => "c.city LIKE CONCAT('%', :city, '%')", // 1 if city contains it, else 0
+    'exteriorColor' => "c.exterior_color LIKE CONCAT('%', :exteriorColor, '%')", // 1 if exterior color contains it, else 0
+    'interiorColor' => "c.interior_color LIKE CONCAT('%', :interiorColor, '%')", // 1 if interior color contains it, else 0
+    'state' => 'c.state = :state', // 1 if same state, else 0
+    'bodyType' => 'b.type_name = :bodyType', // 1 if same body type, else 0
+    'fuelType' => 'c.fuel_type = :fuelType', // 1 if same fuel type, else 0
+    'transmission' => 'c.transmission = :transmission', // 1 if same transmission, else 0
+    'drivetrain' => 'c.drivetrain = :drivetrain', // 1 if same drivetrain, else 0
+    'papers' => 'c.papers = :papers', // 1 if same title, else 0
+    'minPrice' => 'c.listing_price >= :minPrice', // 1 if price is at least min, else 0
+    'maxPrice' => 'c.listing_price <= :maxPrice', // 1 if price is at most max, else 0
+    'minYear' => 'c.year >= :minYear', // 1 if year is at least min, else 0
+    'maxYear' => 'c.year <= :maxYear', // 1 if year is at most max, else 0
+    'maxMileage' => 'c.mileage <= :maxMileage', // 1 if mileage is at most max, else 0
+    'maxOwners' => 'c.owners <= :maxOwners' // 1 if owners is at most max, else 0
 ];
 
-$preferenceScores = [
-    'body_type_id' => 'IF(c.body_type_id = p.body_type_id, 1, (b.parent_type_id = pb.parent_type_id) / 2)'
-];
+$selectedScores = [];
+$params = [];
 
-foreach($exactPrefs as $column) {
-    $preferenceScores[$column] = "c.$column = p.$column";
+foreach($searchScores as $key => $score) {
+    if(isset($_GET[$key]) && is_string($_GET[$key]) && trim($_GET[$key]) !== '') {
+        $selectedScores[] = "($score)";
+        $params[$key] = trim($_GET[$key]);
+    }
 }
 
-foreach($containsPrefs as $column) {
-    $preferenceScores[$column] = "c.$column LIKE CONCAT('%', p.$column, '%')";
+// search bar: fraction of words found in year, make, model or title (0 to 1)
+if(isset($_GET['search']) && is_string($_GET['search'])) {
+    $words = array_slice(preg_split('/\s+/', $_GET['search'], -1, PREG_SPLIT_NO_EMPTY), 0, 10);
+    $wordScores = [];
+
+    foreach($words as $i => $word) {
+        $wordScores[] = "(CONCAT_WS(' ', c.year, c.make, c.model, c.title) LIKE CONCAT('%', :search$i, '%'))";
+        $params["search$i"] = $word;
+    }
+
+    if(!empty($wordScores)) {
+        $selectedScores[] = '(' . implode(' + ', $wordScores) . ') / ' . count($wordScores);
+    }
 }
 
-foreach($rangePrefs as $pref => [$column, $step]) {
-    $operator = str_starts_with($pref, 'min_') ? '>=' : '<=';
-    $preferenceScores[$pref] = "IF(c.$column $operator p.$pref, 1, 1 / (1 + ABS(c.$column - p.$pref) / $step))";
-}
-
-$matched = implode(' + ', array_map(fn($score) => "IFNULL($score, 0)", $preferenceScores));
-$preferenceCount = implode(' + ', array_map(fn($column) => "(p.$column IS NOT NULL)", array_keys($preferenceScores)));
+// match_score = sum of selected search scores / number of selected searches
+$sum = implode(' + ', $selectedScores);
+$count = count($selectedScores);
+$matchScore = $count === 0 ? 'NULL' : "($sum) / $count";
 
 // body_type is joined in by name since car only stores its id
 $select = "
-    SELECT c.*, b.type_name AS body_type, d.name AS dealership, ($matched) / NULLIF($preferenceCount, 0) AS match_score
+    SELECT c.*, b.type_name AS body_type, d.name AS dealership, $matchScore AS match_score
     FROM car c
     JOIN body_type b
       ON b.body_type_id = c.body_type_id
@@ -72,16 +90,12 @@ $select = "
       ON s.user_id = c.salesperson_id
     JOIN dealership d
       ON d.dealership_id = s.dealership_id
-    LEFT JOIN preference p
-      ON p.user_id = :userID
-    LEFT JOIN body_type pb
-      ON pb.body_type_id = p.body_type_id
 ";
 
 // GET /api/cars?vin=
 if(isset($_GET['vin'])) {
     $stmt = $db->prepare("$select WHERE c.vin = :vin");
-    $stmt->execute(['vin' => $_GET['vin'], 'userID' => $userID]);
+    $stmt->execute(['vin' => $_GET['vin']] + $params);
     $car = $stmt->fetch();
 
     if($car) {
@@ -95,288 +109,6 @@ if(isset($_GET['vin'])) {
 }
 
 // GET /api/cars
-$where = ["c.status = 'Available'"];
-$params = ['userID' => $userID];
-
-$textFilters = [
-    'make' => 'c.make',
-    'model' => 'c.model',
-    'city' => 'c.city',
-    'dealership' => 'd.name',
-    'exteriorColor' => 'c.exterior_color',
-    'interiorColor' => 'c.interior_color'
-];
-
-foreach($textFilters as $key => $column) {
-    if(isset($_GET[$key]) && is_string($_GET[$key]) && trim($_GET[$key]) !== '') {
-        $where[] = "$column LIKE :$key";
-        $params[$key] = '%' . trim($_GET[$key]) . '%';
-    }
-}
-
-if(isset($_GET['state']) && is_string($_GET['state']) && trim($_GET['state']) !== '') {
-    $where[] = 'c.state = :state';
-    $params['state'] = strtoupper(trim($_GET['state']));
-}
-
-// Search bar matches across year, make, model and title at once
-if(isset($_GET['search']) && is_string($_GET['search']) && trim($_GET['search']) !== '') {
-    $where[] = "CONCAT_WS(' ', c.year, c.make, c.model, c.title) LIKE :search";
-    $params['search'] = '%' . trim($_GET['search']) . '%';
-}
-
-$dropdownFilters = [
-    'fuelType' => 'c.fuel_type',
-    'transmission' => 'c.transmission',
-    'drivetrain' => 'c.drivetrain',
-    'papers' => 'c.papers'
-];
-
-foreach($dropdownFilters as $key => $column) {
-    if(isset($_GET[$key]) && is_string($_GET[$key]) && $_GET[$key] !== '') {
-        $where[] = "$column = :$key";
-        $params[$key] = $_GET[$key];
-    }
-}
-
-$numberFilters = [
-    'minPrice' => ['c.listing_price', '>='],
-    'maxPrice' => ['c.listing_price', '<='],
-    'minYear' => ['c.year', '>='],
-    'maxYear' => ['c.year', '<='],
-    'maxMileage' => ['c.mileage', '<='],
-    'maxOwners' => ['c.owners', '<=']
-];
-
-foreach($numberFilters as $key => [$column, $operator]) {
-    if(isset($_GET[$key]) && is_scalar($_GET[$key]) && is_numeric($_GET[$key]) && (float) $_GET[$key] >= 0) {
-        $where[] = "$column $operator :$key";
-        $params[$key] = $_GET[$key];
-    }
-}
-
-function searchCars(PDO $db, string $select, array $where, array $params, ?array $typeIds = null): array {
-    $conditions = $where;
-    $bindings = $params;
-
-    if($typeIds !== null) {
-        if(empty($typeIds)) {
-            return [];
-        }
-
-        $placeholders = [];
-        foreach(array_values($typeIds) as $i => $id) {
-            $key = "bodyId$i";
-            $placeholders[] = ":$key";
-            $bindings[$key] = $id;
-        }
-
-        $conditions[] = 'c.body_type_id IN (' . implode(', ', $placeholders) . ')';
-    }
-
-    $sql = $select;
-    if(!empty($conditions)) {
-        $sql .= ' WHERE ' . implode(' AND ', $conditions);
-    }
-
-    $sql .= ' ORDER BY match_score DESC, c.created_at DESC';
-    $stmt = $db->prepare($sql);
-    $stmt->execute($bindings);
-    return $stmt->fetchAll(PDO::FETCH_ASSOC);
-}
-
-function respond(array $cars, ?array $relaxation = null): void {
-    echo json_encode([ 'cars' => $cars, 'relaxation' => $relaxation ]);
-    exit;
-}
-
-function shownTypes(array $cars): array {
-    return array_values(array_unique(array_column($cars, 'body_type')));
-}
-
-function searchByBodyType(PDO $db, string $select, array $where, array $params, string $bodyType): array {
-    if($bodyType === '') {
-        return [searchCars($db, $select, $where, $params), null];
-    }
-
-    $stmt = $db->prepare('SELECT body_type_id, parent_type_id FROM body_type WHERE type_name = :name');
-    $stmt->execute(['name' => $bodyType]);
-    $selected = $stmt->fetch(PDO::FETCH_ASSOC);
-
-    if(!$selected) {
-        return [[], null];
-    }
-
-    $selectedId = (int) $selected['body_type_id'];
-    $parentId = $selected['parent_type_id'];
-
-    // Exact body type
-    $cars = searchCars($db, $select, $where, $params, [$selectedId]);
-
-    if(!empty($cars)) {
-        return [$cars, null];
-    }
-
-    // Sibling body types
-    $siblingIds = [];
-
-    if($parentId !== null) {
-        $stmt = $db->prepare('
-            SELECT body_type_id
-            FROM body_type
-            WHERE parent_type_id = :parent
-              AND body_type_id <> :selected
-        ');
-
-        $stmt->execute(['parent' => $parentId, 'selected' => $selectedId]);
-
-        $siblingIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
-    }
-
-    if(!empty($siblingIds)) {
-        $cars = searchCars($db, $select, $where, $params, $siblingIds);
-
-        if(!empty($cars)) {
-            return [$cars, [
-                'requested' => $bodyType,
-                'level' => 'siblings',
-                'shownTypes' => shownTypes($cars)
-            ]];
-        }
-    }
-
-    // Other body types
-    $stmt = $db->query('
-        SELECT b.body_type_id
-        FROM body_type b
-        WHERE NOT EXISTS (
-            SELECT 1
-            FROM body_type child
-            WHERE child.parent_type_id = b.body_type_id
-        )
-    ');
-
-    $leafIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
-    $excludedIds = array_merge([$selectedId], $siblingIds);
-    $otherIds = array_values(array_diff($leafIds, $excludedIds));
-
-    $cars = searchCars($db, $select, $where, $params, $otherIds);
-
-    if(!empty($cars)) {
-        return [$cars, [
-            'requested' => $bodyType,
-            'level' => 'root',
-            'shownTypes' => shownTypes($cars)
-        ]];
-    }
-
-    return [[], null];
-}
-
-function drivetrainAlternative(string $drivetrain): ?string {
-    return match($drivetrain) {
-        'AWD' => '4WD',
-        '4WD' => 'AWD',
-        default => null
-    };
-}
-
-function searchWithTAH(PDO $db, string $select, array $where, array $params, string $bodyType): array {
-    [$cars, $bodyRelaxation] = searchByBodyType($db, $select, $where, $params, $bodyType);
-
-    $relaxation = [];
-
-    if(empty($cars)) {
-        $drivetrain = $params['drivetrain'] ?? '';
-        $alternative = drivetrainAlternative($drivetrain);
-
-        if($alternative !== null) {
-            $params['drivetrain'] = $alternative;
-
-            [$cars, $bodyRelaxation] = searchByBodyType($db, $select, $where, $params, $bodyType);
-
-            if(!empty($cars)) {
-                $relaxation['drivetrain'] = [
-                    'requested' => $drivetrain,
-                    'shown' => $alternative
-                ];
-            }
-        }
-    }
-
-    if($bodyRelaxation !== null) {
-        $relaxation['bodyType'] = $bodyRelaxation;
-    }
-
-    return [$cars, $relaxation];
-}
-
-$bodyType = (isset($_GET['bodyType']) && is_string($_GET['bodyType'])) ? trim($_GET['bodyType']) : '';
-
-[$cars, $relaxation] = searchWithTAH($db, $select, $where, $params, $bodyType);
-
-if(empty($cars)) {
-    $rules = [
-        'minPrice' => ['listing_price', 'price', 0.10],
-        'maxPrice' => ['listing_price', 'price', 0.10],
-        'maxMileage' => ['mileage', 'mileage', 0.10],
-        'minYear' => ['year', 'year', null],
-        'maxYear' => ['year', 'year', null]
-    ];
-
-    $expandedParams = $params;
-    $activeRules = [];
-
-    foreach($rules as $key => [$column, $label, $percent]) {
-        if(!isset($params[$key])) continue;
-
-        $limit = (float) $params[$key];
-        $tolerance = $percent === null ? 2 : $limit * $percent;
-
-        if($tolerance <= 0) continue;
-
-        $isMin = str_starts_with($key, 'min');
-
-        $expandedParams[$key] = $isMin
-            ? max(0, $limit - $tolerance)
-            : $limit + $tolerance;
-
-        $activeRules[] = [$column, $label, $limit, $tolerance, $isMin];
-    }
-
-    if(!empty($activeRules)) {
-        [$cars, $relaxation] = searchWithTAH($db, $select, $where, $expandedParams, $bodyType);
-
-        $distances = [];
-        $violated = [];
-
-        foreach($cars as $car) {
-            $distance = 0;
-
-            foreach($activeRules as [$column, $label, $limit, $tolerance, $isMin]) {
-                $value = (float) $car[$column];
-
-                $difference = max(0, $isMin
-                    ? $limit - $value
-                    : $value - $limit);
-
-                if($difference > 0) {
-                    $violated[$label] = true;
-                    $distance += $difference / $tolerance;
-                }
-            }
-
-            $distances[$car['vin']] = $distance;
-        }
-
-        usort($cars, fn($a, $b) =>
-            $distances[$a['vin']] <=> $distances[$b['vin']]
-        );
-
-        if(!empty($violated)) {
-            $relaxation['numeric'] = array_keys($violated);
-        }
-    }
-}
-
-respond($cars, empty($cars) || empty($relaxation) ? null : $relaxation);
+$stmt = $db->prepare("$select WHERE c.status = 'Available' ORDER BY match_score DESC, c.created_at DESC");
+$stmt->execute($params);
+echo json_encode($stmt->fetchAll());

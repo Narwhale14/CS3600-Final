@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue';
-import { BODY_TYPES, PAPERS, FUEL_TYPES, TRANSMISSIONS, DRIVETRAINS, getDealerships, type CarFilters, type Dealership } from './cars.ts';
+import { BODY_TYPES, PAPERS, FUEL_TYPES, TRANSMISSIONS, DRIVETRAINS, getDealerships, type CarSearches, type Dealership } from './cars.ts';
 import { formatNumber } from './utils.ts';
 
-const filters = defineModel<CarFilters>({ required: true });
+const searches = defineModel<CarSearches>({ required: true });
 
 const dealerships = ref<Dealership[]>([]);
 getDealerships().then(result => dealerships.value = result).catch(console.error);
@@ -56,9 +56,9 @@ function digitsOnly(event: KeyboardEvent) {
   }
 }
 
-// Update filter state whenever sliders move.
+// update search state whenever sliders move
 watch([() => price.low, () => price.high, () => year.low, () => year.high], () => {
-    filters.value = { ...filters.value, 
+    searches.value = { ...searches.value, 
       minPrice: price.low === price.min ? undefined : toPrice(price.low),
       maxPrice: price.high === price.max ? undefined : toPrice(price.high),
       minYear: year.low === year.min ? undefined : year.low,
@@ -66,18 +66,18 @@ watch([() => price.low, () => price.high, () => year.low, () => year.high], () =
     };
 });
 
-function clearFilters() {
+function clearSearches() {
   price.low = price.min;
   price.high = price.max;
   year.low = year.min;
   year.high = year.max;
-  filters.value = {};
+  searches.value = {};
 }
 </script>
 
 <template>
   <div class="sidebar">
-    <span class="sidebar-title">Filters</span>
+    <span class="sidebar-title">Searches</span>
 
     <div class="slider">
       Price
@@ -105,7 +105,7 @@ function clearFilters() {
 
     <label>
       Dealership
-      <input v-model="filters.dealership" list="dealership-options">
+      <input v-model="searches.dealership" list="dealership-options">
       <datalist id="dealership-options">
         <option v-for="dealership in dealerships" :key="dealership.dealership_id" :value="dealership.name"></option>
       </datalist>
@@ -113,28 +113,28 @@ function clearFilters() {
 
     <label>
       Make
-      <input v-model="filters.make">
+      <input v-model="searches.make">
     </label>
 
     <label>
       Model
-      <input v-model="filters.model">
+      <input v-model="searches.model">
     </label>
 
     <label>
       Max Mileage
-      <input v-model="filters.maxMileage" type="number" min="0" @keydown="digitsOnly">
+      <input v-model="searches.maxMileage" type="number" min="0" @keydown="digitsOnly">
     </label>
 
     <label>
       Max Owners
       <input
-        v-model="filters.maxOwners" type="number" min="0" @keydown="digitsOnly">
+        v-model="searches.maxOwners" type="number" min="0" @keydown="digitsOnly">
     </label>
 
     <label v-for="d in dropdowns" :key="d.key">
       {{ d.label }}
-      <select v-model="filters[d.key]">
+      <select v-model="searches[d.key]">
         <option :value="undefined">Any</option>
         <option v-for="option in d.options" :key="option" :value="option">
           {{ option }}
@@ -144,25 +144,25 @@ function clearFilters() {
 
     <label>
       State
-      <input v-model="filters.state" maxlength="2">
+      <input v-model="searches.state" maxlength="2">
     </label>
 
     <label>
       City
-      <input v-model="filters.city">
+      <input v-model="searches.city">
     </label>
 
     <label>
       Exterior Color
-      <input v-model="filters.exteriorColor">
+      <input v-model="searches.exteriorColor">
     </label>
 
     <label>
       Interior Color
-      <input v-model="filters.interiorColor">
+      <input v-model="searches.interiorColor">
     </label>
 
-    <button @click="clearFilters">Clear Filters</button>
+    <button @click="clearSearches">Clear Searches</button>
   </div>
 </template>
 

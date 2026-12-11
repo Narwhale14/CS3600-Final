@@ -41,7 +41,7 @@ export const FUEL_TYPES = ['Diesel', 'Gas', 'Hybrid', 'EV', 'Other', 'Unknown'] 
 export const TRANSMISSIONS = ['Manual', 'Automatic', 'Other', 'Unknown'] as const;
 export const DRIVETRAINS = ['FWD', 'RWD', 'AWD', '4WD', 'Other', 'Unknown'] as const;
 
-export interface CarFilters {
+export interface CarSearches {
   search?: string,
   minPrice?: number | '';
   maxPrice?: number | '';
@@ -63,8 +63,6 @@ export interface CarFilters {
   dealership?: string;
 }
 
-export type Preferences = Required<Omit<CarFilters, 'search' | 'dealership'>>;
-
 export interface Dealership {
   dealership_id: number;
   name: string;
@@ -74,31 +72,13 @@ export interface Dealership {
   salespeople: number;
 }
 
-export interface CarRelaxation {
-  bodyType?: {
-    requested: string;
-    level: 'siblings' | 'root';
-    shownTypes: string[];
-  };
-  drivetrain?: {
-    requested: string;
-    shown: string;
-  };
-  numeric?: ('price' | 'mileage' | 'year')[];
-}
-
-export interface CarSearchResult {
-  cars: Cars[];
-  relaxation: CarRelaxation | null;
-}
-
 export async function getCars(
-  filters: CarFilters = {},
+  searches: CarSearches = {},
   signal?: AbortSignal
-): Promise<CarSearchResult> {
+): Promise<Cars[]> {
   const params = new URLSearchParams();
 
-  for (const [key, value] of Object.entries(filters)) {
+  for (const [key, value] of Object.entries(searches)) {
     if (value !== undefined && value !== null && value !== '') {
       params.set(key, String(value));
     }

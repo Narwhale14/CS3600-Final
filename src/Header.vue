@@ -5,7 +5,6 @@ import { loggedIn, salesperson } from './auth.ts';
 const navItems = computed(() => [
   { label: 'Dealerships', to: '/dealerships' },
   ...(loggedIn.value ? [
-    { label: 'Preferences', to: '/preferences' },
     { label: 'Saved', to: '/saved' },
     salesperson.value ? { label: 'Listed', to: '/listed' } : { label: 'Purchases', to: '/purchases' }
   ] : [

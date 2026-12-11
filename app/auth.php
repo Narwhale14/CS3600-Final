@@ -80,33 +80,6 @@ function editUser(PDO $db, array $data): array {
     return [];
 }
 
-function getPreferences(PDO $db): array {
-    $stmt = $db->prepare('
-        SELECT min_price AS minPrice, max_price AS maxPrice, min_year AS minYear, max_year AS maxYear, make, model,
-               type_name AS bodyType, fuel_type AS fuelType, transmission, drivetrain, exterior_color AS exteriorColor,
-               interior_color AS interiorColor, max_mileage AS maxMileage, max_owners AS maxOwners, papers, city, state
-        FROM preference
-        LEFT JOIN body_type USING (body_type_id)
-        WHERE user_id = ?
-    ');
-    $stmt->execute([requireLogin()]);
-    return array_map(fn($value) => $value ?? '', $stmt->fetch() ?: []);
-}
-
-function savePreferences(PDO $db, array $data): array {
-    $keys = ['minPrice', 'maxPrice', 'minYear', 'maxYear', 'make', 'model', 'bodyType', 'fuelType', 'transmission', 'drivetrain', 'exteriorColor', 'interiorColor', 'maxMileage', 'maxOwners', 'papers', 'city', 'state'];
-    $params = ['userID' => requireLogin()];
-    foreach($keys as $key) $params[$key] = ($data[$key] ?? '') === '' ? null : $data[$key];
-
-    $db->prepare('
-        REPLACE INTO preference (user_id, min_price, max_price, min_year, max_year, make, model, body_type_id, fuel_type, transmission,
-                                 drivetrain, exterior_color, interior_color, max_mileage, max_owners, papers, city, state)
-        VALUES (:userID, :minPrice, :maxPrice, :minYear, :maxYear, :make, :model, (SELECT body_type_id FROM body_type WHERE type_name = :bodyType),
-                :fuelType, :transmission, :drivetrain, :exteriorColor, :interiorColor, :maxMileage, :maxOwners, :papers, :city, :state)
-    ')->execute($params);
-    return [];
-}
-
 function getSession(PDO $db): array {
     $stmt = $db->prepare('SELECT name FROM salesperson JOIN dealership USING (dealership_id) WHERE user_id = ?');
     $stmt->execute([$_SESSION['user_id'] ?? null]);
@@ -128,8 +101,6 @@ try {
         'login' => login($db, $data),
         'getUser' => getUser($db),
         'editUser' => editUser($db, $data),
-        'getPreferences' => getPreferences($db),
-        'savePreferences' => savePreferences($db, $data),
         'logout' => logout(),
         default => fail('Unknown action'),
     });

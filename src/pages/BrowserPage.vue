@@ -1,49 +1,14 @@
 <script setup lang="ts">
 import Card from '../Card.vue';
-import BrowserFilters from '../BrowserFilters.vue';
-import { ref, watch, computed } from 'vue';
+import BrowserSearches from '../BrowserSearches.vue';
+import { ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { getCars, type Cars, type CarFilters, type CarRelaxation } from '../cars.ts';
+import { getCars, type Cars, type CarSearches } from '../cars.ts';
 import { formatNumber } from '../utils.ts';
 
 const route = useRoute();
 const listings = ref<Cars[]>([]);
-const filters = ref<CarFilters>({ dealership: route.query.dealership as string | undefined });
-const relaxation = ref<CarRelaxation | null>(null);
-
-const relaxationLabels = computed(() => {
-  const labels: string[] = [];
-
-  if (relaxation.value?.bodyType) {
-    labels.push('body types');
-  }
-
-  if (relaxation.value?.drivetrain) {
-    labels.push('drivetrains');
-  }
-
-  if (relaxation.value?.numeric?.includes('price')) {
-    labels.push('prices');
-  }
-
-  if (relaxation.value?.numeric?.includes('mileage')) {
-    labels.push('mileage');
-  }
-
-  if (relaxation.value?.numeric?.includes('year')) {
-    labels.push('model years');
-  }
-
-  if (labels.length <= 1) {
-    return labels.join('');
-  }
-
-  if (labels.length === 2) {
-    return labels.join(' and ');
-  }
-
-  return labels.slice(0, -1).join(', ') + ', and ' + labels[labels.length - 1];
-});
+const searches = ref<CarSearches>({ dealership: route.query.dealership as string | undefined });
 
 const loading = ref(false);
 const error = ref('');
@@ -57,16 +22,16 @@ watch(
 
     if (typeof dealership === 'string' &&
         (previousPath === '/dealerships' || previousPath === '/browse')) {
-      filters.value.dealership = dealership;
+      searches.value.dealership = dealership;
     }
 
     refreshKey.value++;
   }
 );
 
-watch([filters, refreshKey], ([currentFilters], _, onCleanup) => {
+watch([searches, refreshKey], ([currentSearches], _, onCleanup) => {
     const controller = new AbortController();
-    const selectedFilters = { ...currentFilters };
+    const selectedSearches = { ...currentSearches };
 
     loading.value = true;
     error.value = '';
@@ -74,20 +39,18 @@ watch([filters, refreshKey], ([currentFilters], _, onCleanup) => {
     const timeout = setTimeout(async () => {
       try {
         const result = await getCars(
-          selectedFilters,
+          selectedSearches,
           controller.signal
         );
 
         if (!controller.signal.aborted) {
-          listings.value = result.cars;
-          relaxation.value = result.relaxation;
+          listings.value = result;
           loading.value = false;
         }
       } catch (err) {
         if (!controller.signal.aborted) {
           console.error(err);
           error.value = 'Failed to load vehicle listings.';
-          relaxation.value = null;
           loading.value = false;
         }
       }
@@ -110,19 +73,15 @@ watch([filters, refreshKey], ([currentFilters], _, onCleanup) => {
     <div class="search-bar">
       <label class="search">
         <span class="pi pi-search"></span>
-        <input v-model="filters.search" type="search" placeholder="Search by make, model, title, etc.">
+        <input v-model="searches.search" type="search" placeholder="Search by make, model, title, etc.">
       </label>
-    </div>
-
-    <div v-if="!loading && !error && relaxationLabels" class="relaxation-notice">
-      Results: Showcasing similar {{ relaxationLabels }} outside of your requested filters.
     </div>
 
     <div class="container">
       <p v-if="loading">Loading vehicles...</p>
       <p v-else-if="error">{{ error }}</p>
       <p v-else-if="listings.length === 0">
-        No vehicles match your selected filters.
+        No vehicles available.
       </p>
 
       <template v-else>
@@ -133,7 +92,7 @@ watch([filters, refreshKey], ([currentFilters], _, onCleanup) => {
     </div>
   </div>
 
-  <BrowserFilters v-model="filters"></BrowserFilters>
+  <BrowserSearches v-model="searches"></BrowserSearches>
 </template>
 
 <style scoped>
@@ -181,12 +140,5 @@ watch([filters, refreshKey], ([currentFilters], _, onCleanup) => {
 .link {
   color: inherit;
   text-decoration: none;
-}
-
-.relaxation-notice {
-  color: #c46a00;
-  font-size: 0.9rem;
-  font-weight: 600;
-  margin: 1rem 2rem;
 }
 </style>
