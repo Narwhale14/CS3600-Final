@@ -37,7 +37,15 @@ $searchScores = [
     'exteriorColor' => "c.exterior_color LIKE CONCAT('%', :exteriorColor, '%')", // 1 if exterior color contains it, else 0
     'interiorColor' => "c.interior_color LIKE CONCAT('%', :interiorColor, '%')", // 1 if interior color contains it, else 0
     'state' => 'c.state = :state', // 1 if same state, else 0
-    'bodyType' => 'b.type_name = :bodyType', // 1 if same body type, else 0
+    'bodyType' => "(
+        SELECT CASE
+            WHEN b.body_type_id = bt.body_type_id THEN 3.0 / 3
+            WHEN b.parent_type_id = bt.parent_type_id THEN 2.0 / 3
+            ELSE 1.0 / 3
+        END
+        FROM body_type bt
+        WHERE bt.type_name = :bodyType
+    )", // 1 if same body type, 2/3 if same parent type, else 1/3
     'fuelType' => 'c.fuel_type = :fuelType', // 1 if same fuel type, else 0
     'transmission' => 'c.transmission = :transmission', // 1 if same transmission, else 0
     'drivetrain' => 'c.drivetrain = :drivetrain', // 1 if same drivetrain, else 0
