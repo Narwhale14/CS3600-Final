@@ -50,8 +50,8 @@ $searchScores = [
     'transmission' => 'c.transmission = :transmission', // 1 if same transmission, else 0
     'drivetrain' => 'c.drivetrain = :drivetrain', // 1 if same drivetrain, else 0
     'papers' => 'c.papers = :papers', // 1 if same title, else 0
-    'minPrice' => 'LEAST(1.0, (c.listing_price + 1.0) / (:minPrice + 1.0))',
-    'maxPrice' => 'LEAST(1.0, (:maxPrice + 1.0) / (c.listing_price + 1.0))',
+    'minPrice' => 'COALESCE(LEAST(1.0, c.listing_price / NULLIF(:minPrice, 0)), 1.0)',
+    'maxPrice' => 'COALESCE(LEAST(1.0, :maxPrice / NULLIF(c.listing_price, 0)), 1.0)',
     'minYear' => '1.0 / (1.0 + GREATEST(0, CAST(:minYear AS SIGNED) - CAST(c.year AS SIGNED)) / 10.0)',
     'maxYear' => '1.0 / (1.0 + GREATEST(0, CAST(c.year AS SIGNED) - CAST(:maxYear AS SIGNED)) / 10.0)',
     'maxMileage' => 'LEAST(1.0, (:maxMileage + 1.0) / (c.mileage + 1.0))',
@@ -60,10 +60,35 @@ $searchScores = [
 $selectedScores = [];
 $params = [];
 
+$rangeScores = [
+    'price' => [],
+    'year' => []
+];
+
+$rangeGroups = [
+    'minPrice' => 'price',
+    'maxPrice' => 'price',
+    'minYear' => 'year',
+    'maxYear' => 'year'
+];
+
 foreach($searchScores as $key => $score) {
     if(isset($_GET[$key]) && is_string($_GET[$key]) && trim($_GET[$key]) !== '') {
-        $selectedScores[] = "($score)";
         $params[$key] = trim($_GET[$key]);
+
+        if(isset($rangeGroups[$key])) {
+            $rangeScores[$rangeGroups[$key]][] = "($score)";
+        } else {
+            $selectedScores[] = "($score)";
+        }
+    }
+}
+
+foreach($rangeScores as $scores) {
+    if(count($scores) === 1) {
+        $selectedScores[] = $scores[0];
+    } elseif(count($scores) > 1) {
+        $selectedScores[] = 'LEAST(' . implode(', ', $scores) . ')';
     }
 }
 
