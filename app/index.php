@@ -33,10 +33,8 @@ $searchScores = [
     'dealership' => "d.name LIKE CONCAT('%', :dealership, '%')", // 1 if dealership name contains it, else 0
     'make' => "c.make LIKE CONCAT('%', :make, '%')", // 1 if make contains it, else 0
     'model' => "c.model LIKE CONCAT('%', :model, '%')", // 1 if model contains it, else 0
-    'city' => "c.city LIKE CONCAT('%', :city, '%')", // 1 if city contains it, else 0
     'exteriorColor' => "c.exterior_color LIKE CONCAT('%', :exteriorColor, '%')", // 1 if exterior color contains it, else 0
     'interiorColor' => "c.interior_color LIKE CONCAT('%', :interiorColor, '%')", // 1 if interior color contains it, else 0
-    'state' => 'c.state = :state', // 1 if same state, else 0
     'bodyType' => "(
         SELECT CASE
             WHEN b.body_type_id = bt.body_type_id THEN 3.0 / 3
@@ -48,7 +46,12 @@ $searchScores = [
     )", // 1 if same body type, 2/3 if same parent type, else 1/3
     'fuelType' => 'c.fuel_type = :fuelType', // 1 if same fuel type, else 0
     'transmission' => 'c.transmission = :transmission', // 1 if same transmission, else 0
-    'drivetrain' => 'c.drivetrain = :drivetrain', // 1 if same drivetrain, else 0
+    'drivetrain' => 'CASE :drivetrain
+        WHEN c.drivetrain THEN 1.0
+        WHEN "AWD" THEN IF(c.drivetrain = "4WD", 2.0 / 3.0, 0.0)
+        WHEN "4WD" THEN IF(c.drivetrain = "AWD", 2.0 / 3.0, 0.0)
+        ELSE 0.0
+    END',
     'papers' => 'c.papers = :papers', // 1 if same title, else 0
     'minPrice' => 'COALESCE(LEAST(1.0, c.listing_price / NULLIF(:minPrice, 0)), 1.0)',
     'maxPrice' => 'COALESCE(LEAST(1.0, :maxPrice / NULLIF(c.listing_price, 0)), 1.0)',
@@ -89,6 +92,77 @@ foreach($rangeScores as $scores) {
         $selectedScores[] = $scores[0];
     } elseif(count($scores) > 1) {
         $selectedScores[] = 'LEAST(' . implode(', ', $scores) . ')';
+    }
+}
+
+// geographical distance scoring: city and state count as one criterion
+$city = isset($_GET['city']) && is_string($_GET['city'])
+    ? trim($_GET['city']) : '';
+
+$state = isset($_GET['state']) && is_string($_GET['state'])
+    ? strtoupper(trim($_GET['state'])) : '';
+
+if($city !== '' || $state !== '') {
+    $origin = null;
+
+    if($city !== '') {
+        $locationQuery = "
+            SELECT AVG(latitude) AS latitude,
+                   AVG(longitude) AS longitude
+            FROM dealership
+            WHERE city = :city
+              AND latitude IS NOT NULL
+              AND longitude IS NOT NULL
+        ";
+
+        $locationParams = ['city' => $city];
+
+        if($state !== '') {
+            $locationQuery .= ' AND state = :state';
+            $locationParams['state'] = $state;
+        }
+
+        $locationQuery .= ' GROUP BY state';
+
+        $stmt = $db->prepare($locationQuery);
+        $stmt->execute($locationParams);
+        $locations = $stmt->fetchAll();
+
+        if(count($locations) === 1) {
+            $origin = $locations[0];
+        }
+    }
+
+    if($origin) {
+        $selectedScores[] = "
+            COALESCE(
+                1.0 / (1.0 + (
+                    ST_Distance_Sphere(
+                        POINT(d.longitude, d.latitude),
+                        POINT(:searchLongitude, :searchLatitude)
+                    ) / 1609.344
+                ) / 50.0),
+                0.0
+            )
+        ";
+
+        $params['searchLongitude'] = $origin['longitude'];
+        $params['searchLatitude'] = $origin['latitude'];
+    } else {
+        $locationScores = [];
+
+        if($city !== '') {
+            $locationScores[] = "d.city LIKE CONCAT('%', :city, '%')";
+            $params['city'] = $city;
+        }
+
+        if($state !== '') {
+            $locationScores[] = 'd.state = :state';
+            $params['state'] = $state;
+        }
+
+        $selectedScores[] = 'COALESCE((' .
+            implode(' AND ', $locationScores) . '), 0.0)';
     }
 }
 

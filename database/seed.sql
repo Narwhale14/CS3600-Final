@@ -20,13 +20,13 @@ INSERT INTO `user` (`user_id`,`first_name`,`last_name`,`phone`,`email`) VALUES
 (12,'Otis','Redding','509-555-0112','otis.redding@test.com'),
 (13,'Patsy','Cline','509-555-0113','patsy.cline@test.com');
 
-INSERT INTO `dealership` (`dealership_id`,`name`,`city`,`state`) VALUES
-(1,'Cars4Days','Moscow','ID'),
-(2,'Downtown Auto','Spokane','WA'),
-(3,'Palouse Motors','Pullman','WA'),
-(4,'Clearwater Auto Group','Lewiston','ID'),
-(5,'Lakeside Exotics','Coeur d''Alene','ID'),
-(6,'Touge Imports','Spokane Valley','WA');
+INSERT INTO `dealership` (`dealership_id`,`name`,`city`,`state`,`latitude`,`longitude`) VALUES
+(1,'Cars4Days','Moscow','ID','46.732400','-117.000200'),
+(2,'Downtown Auto','Spokane','WA','47.658800','-117.426000'),
+(3,'Palouse Motors','Pullman','WA','46.729800','-117.181700'),
+(4,'Clearwater Auto Group','Lewiston','ID','46.400400','-117.001200'),
+(5,'Lakeside Exotics','Coeur d''Alene','ID','47.677700','-116.780500'),
+(6,'Touge Imports','Spokane Valley','WA','47.673200','-117.239400');
 
 INSERT INTO `salesperson` (`user_id`,`dealership_id`) VALUES
 (2,1),

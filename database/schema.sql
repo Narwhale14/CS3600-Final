@@ -24,7 +24,9 @@ CREATE TABLE `dealership` (
   `dealership_id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   `name` VARCHAR(100) NOT NULL UNIQUE,
   `city` VARCHAR(100) DEFAULT NULL,
-  `state` CHAR(2) DEFAULT NULL
+  `state` CHAR(2) DEFAULT NULL,
+  `latitude` DECIMAL(9,6) NOT NULL,
+  `longitude` DECIMAL(9,6) NOT NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE `salesperson` (
