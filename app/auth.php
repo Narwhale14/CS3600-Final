@@ -27,7 +27,7 @@ function signup(PDO $db, array $data): array {
     $userID = (int) $db->lastInsertId();
 
     if($dealership !== '') {
-        $db->prepare('INSERT IGNORE INTO dealership (name) VALUES (?)')->execute([$dealership]);
+        $db->prepare('INSERT INTO dealership (name, latitude, longitude) VALUES (?, NULL, NULL) ON DUPLICATE KEY UPDATE dealership_id = dealership_id')->execute([$dealership]);
         $db->prepare('INSERT INTO salesperson (user_id, dealership_id) SELECT ?, dealership_id FROM dealership WHERE name = ?')->execute([$userID, $dealership]);
     }
     $db->commit();
@@ -74,7 +74,7 @@ function editUser(PDO $db, array $data): array {
     $db->prepare('UPDATE user SET first_name = ?, last_name = ?, email = ?, password_hash = COALESCE(?, password_hash) WHERE user_id = ?')->execute([$firstName, $lastName, $email, $hash, $userID]);
 
     if($dealership !== '') {
-        $db->prepare('INSERT IGNORE INTO dealership (name) VALUES (?)')->execute([$dealership]);
+        $db->prepare('INSERT INTO dealership (name, latitude, longitude) VALUES (?, NULL, NULL) ON DUPLICATE KEY UPDATE dealership_id = dealership_id')->execute([$dealership]);
         $db->prepare('UPDATE salesperson SET dealership_id = (SELECT dealership_id FROM dealership WHERE name = ?) WHERE user_id = ?')->execute([$dealership, $userID]);
     }
     return [];
@@ -105,6 +105,7 @@ try {
         default => fail('Unknown action'),
     });
 } catch(PDOException $e) {
+    if($db->inTransaction()) $db->rollBack();
     if($e->getCode() !== '23000') throw $e;
     fail('Email already taken', 409);
 }

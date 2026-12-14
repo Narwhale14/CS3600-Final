@@ -25,8 +25,8 @@ CREATE TABLE `dealership` (
   `name` VARCHAR(100) NOT NULL UNIQUE,
   `city` VARCHAR(100) DEFAULT NULL,
   `state` CHAR(2) DEFAULT NULL,
-  `latitude` DECIMAL(9,6) NOT NULL,
-  `longitude` DECIMAL(9,6) NOT NULL
+  `latitude` DECIMAL(9,6) DEFAULT NULL,
+  `longitude` DECIMAL(9,6) DEFAULT NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE `salesperson` (
