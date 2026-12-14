@@ -50,12 +50,11 @@ $searchScores = [
     'transmission' => 'c.transmission = :transmission', // 1 if same transmission, else 0
     'drivetrain' => 'c.drivetrain = :drivetrain', // 1 if same drivetrain, else 0
     'papers' => 'c.papers = :papers', // 1 if same title, else 0
-    'minPrice' => 'c.listing_price >= :minPrice', // 1 if price is at least min, else 0
-    'maxPrice' => 'c.listing_price <= :maxPrice', // 1 if price is at most max, else 0
-    'minYear' => 'c.year >= :minYear', // 1 if year is at least min, else 0
-    'maxYear' => 'c.year <= :maxYear', // 1 if year is at most max, else 0
-    'maxMileage' => 'c.mileage <= :maxMileage', // 1 if mileage is at most max, else 0
-    'maxOwners' => 'c.owners <= :maxOwners' // 1 if owners is at most max, else 0
+    'minPrice' => 'LEAST(1.0, (c.listing_price + 1.0) / (:minPrice + 1.0))',
+    'maxPrice' => 'LEAST(1.0, (:maxPrice + 1.0) / (c.listing_price + 1.0))',
+    'minYear' => '1.0 / (1.0 + GREATEST(0, CAST(:minYear AS SIGNED) - CAST(c.year AS SIGNED)) / 10.0)',
+    'maxYear' => '1.0 / (1.0 + GREATEST(0, CAST(c.year AS SIGNED) - CAST(:maxYear AS SIGNED)) / 10.0)',
+    'maxMileage' => 'LEAST(1.0, (:maxMileage + 1.0) / (c.mileage + 1.0))',
 ];
 
 $selectedScores = [];
