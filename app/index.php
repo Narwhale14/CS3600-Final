@@ -58,6 +58,7 @@ $searchScores = [
     'minYear' => '1.0 / (1.0 + GREATEST(0, CAST(:minYear AS SIGNED) - CAST(c.year AS SIGNED)) / 10.0)',
     'maxYear' => '1.0 / (1.0 + GREATEST(0, CAST(c.year AS SIGNED) - CAST(:maxYear AS SIGNED)) / 10.0)',
     'maxMileage' => 'LEAST(1.0, (:maxMileage + 1.0) / (c.mileage + 1.0))',
+    'maxOwners' => 'LEAST(1.0, (:maxOwners + 1.0) / (c.owners + 1.0))',
 ];
 
 $selectedScores = [];
